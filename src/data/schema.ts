@@ -117,6 +117,37 @@ export const lanesSchema = z.object({
   switchAt: z.number().gt(0.5).lt(1),
 });
 
+export const rockSchema = z.object({
+  /** Drawn and bumped into from the same number. */
+  radiusM: positive,
+  firstLane: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
+  firstAheadM: positive,
+  /** Once she's past it, how far ahead the next one is. */
+  nextAheadM: positive,
+  /** Past it means this far behind the fish: out of the picture. */
+  behindM: positive,
+  /** It rises out of the river this far ahead, over this many metres. Looks only. */
+  appearM: positive,
+  growM: positive,
+  /** Under 1, a near miss is a miss: the camera sees her a beat late. */
+  forgive: z.number().gt(0).max(1),
+  /** How fast a bonk throws the fish back. */
+  bounceMps: positive,
+  colour,
+  seed: z.string().min(1),
+});
+
+export const heartsSchema = z.object({
+  count,
+  /** After a bonk, no other one costs a heart for this long. */
+  safeS: positive,
+  /** How often the fish blinks meanwhile. Under 3: faster flashing isn't safe for everyone. */
+  blinksPerS: positive.max(3),
+  /** Out of hearts: how long, and how fast, she washes back before they're all full again. */
+  washS: positive,
+  washMps: atLeastZero,
+});
+
 export const trackingSchema = z.object({
   /** The picture size asked for. A wide one leaves room for the side lanes. */
   camera: z.object({ widthPx: count, heightPx: count }),
@@ -192,6 +223,8 @@ export const wordsSchema = z.object({
   keyboard: text,
   keyboardHelp: text,
   again: text,
+  /** Out of hearts. */
+  washed: text,
   /** What to tell her for each state of the body tracking (BodyStatus in src/core/lanes.ts). */
   status: z.object({
     loading: text,
@@ -225,6 +258,8 @@ export const gameDataShape = z.object({
   splash: splashSchema,
   swim: swimSchema,
   lanes: lanesSchema,
+  rock: rockSchema,
+  hearts: heartsSchema,
   tracking: trackingSchema,
   wiggle: wiggleSchema,
   words: wordsSchema,

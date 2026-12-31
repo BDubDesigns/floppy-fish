@@ -5,6 +5,7 @@ import { fish, splash, swim, timing } from './fish';
 import { lanes } from './lanes';
 import { logs } from './logs';
 import { camera, river } from './river';
+import { hearts, rock } from './rock';
 import type { GameData, GameDataInput } from './schema';
 import { tracking } from './tracking';
 import { parseGameData } from './validate';
@@ -21,6 +22,8 @@ export const rawGameData: GameDataInput = {
   splash,
   swim,
   lanes,
+  rock,
+  hearts,
   tracking,
   wiggle,
   words,

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GameState } from '../core/state';
 import type { GameData } from '../data';
 import { FishView } from './fish';
+import { RockView } from './rock';
 import { Scenery } from './scenery';
 import { Splash } from './splash';
 import { Water } from './water';
@@ -15,6 +16,7 @@ export class RiverView {
   readonly #water: Water;
   readonly #fish: FishView;
   readonly #splash: Splash;
+  readonly #rock: RockView;
   readonly #host: HTMLElement;
   readonly #data: GameData;
 
@@ -36,12 +38,14 @@ export class RiverView {
     this.#scenery = new Scenery(river, data.lanes);
     this.#water = new Water(river);
     this.#fish = new FishView(data.fish);
+    this.#rock = new RockView(data);
     this.#splash = new Splash(data.splash);
     this.#scene.add(
       this.#scenery.object,
       this.#water.object,
       this.#fish.object,
       this.#splash.object,
+      this.#rock.object,
     );
 
     this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa99, 2));
@@ -72,14 +76,18 @@ export class RiverView {
   render(state: GameState, dtS: number): void {
     this.#scenery.render(state.distanceM);
     this.#water.render(state.distanceM, state.elapsedS);
-    const { lanes, swim } = this.#data;
+    this.#rock.render(state);
+    const { lanes, swim, hearts } = this.#data;
     this.#fish.object.position.x = state.xM;
     // It turns into a lane change, most at the start of the slide.
     const slide = (state.lane * lanes.spacingM - state.xM) / lanes.spacingM;
     this.#fish.object.rotation.y =
       -Math.max(-1, Math.min(1, slide)) * lanes.leanDeg * (Math.PI / 180);
     this.#camera.position.x = state.xM * lanes.cameraFollow;
-    const effort = state.speedMps / swim.maxSpeedMps;
+    // Bouncing back counts as flopping too: it's the biggest flop of all.
+    const effort = Math.min(1, Math.abs(state.speedMps) / swim.maxSpeedMps);
+    // Blinking says "you're safe for now".
+    this.#fish.object.visible = (state.safeS * hearts.blinksPerS) % 1 < 0.7;
     this.#fish.render(effort, dtS);
     this.#splash.render(state.xM, effort, state.speedMps, dtS);
     this.#renderer.render(this.#scene, this.#camera);

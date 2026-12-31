@@ -41,3 +41,17 @@ test('the arrows change lanes, and stop at the banks', async ({ page }) => {
   await page.keyboard.press('ArrowLeft');
   await expect(lane).toHaveAttribute('data-lane', '-1');
 });
+
+test('the rock costs a heart, and stepping aside gets past it', async ({ page }) => {
+  test.slow();
+  await play(page);
+  const body = page.locator('body');
+  await expect(page.getByRole('img', { name: '3 of 3 hearts' })).toBeVisible();
+  // Straight into the first rock…
+  await page.keyboard.down('Space');
+  await expect(page.getByRole('img', { name: '2 of 3 hearts' })).toBeVisible({ timeout: 40_000 });
+  // …then around it.
+  await page.keyboard.press('ArrowRight');
+  await expect(body).toHaveAttribute('data-rocks', '1', { timeout: 40_000 });
+  await expect(body).toHaveAttribute('data-hearts', '2');
+});

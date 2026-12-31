@@ -70,6 +70,18 @@
   pointer-events: auto;
   font-size: 0.7em;
 }
+.hearts {
+  position: absolute;
+  top: 2vmin;
+  right: 3vmin;
+  color: #e8344e;
+  font-size: 9vmin;
+  line-height: 1;
+  -webkit-text-stroke: 0.05em #fff;
+}
+.hearts .lost {
+  color: #16324a40;
+}
 .spots {
   position: absolute;
   left: 2vmin;

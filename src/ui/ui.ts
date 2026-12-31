@@ -28,6 +28,7 @@ export class Ui {
   readonly #again: HTMLButtonElement;
   readonly #spots: SpotsMap;
   readonly #readout: HTMLElement;
+  readonly #hearts: HTMLElement;
 
   constructor(words: Words, on: { camera: () => void; keyboard: () => void; again: () => void }) {
     const root = make('div', document.body, 'ui');
@@ -49,6 +50,9 @@ export class Ui {
     this.#again = make('button', this.#message, '', words.again);
     this.#again.addEventListener('click', on.again);
 
+    this.#hearts = make('div', root, 'hearts');
+    this.#hearts.setAttribute('role', 'img');
+    this.#hearts.hidden = true;
     this.#spots = new SpotsMap(root);
     this.#readout = make('pre', root, 'readout');
     this.#readout.hidden = true;
@@ -73,6 +77,15 @@ export class Ui {
     if (this.#messageText.textContent !== text) this.#messageText.textContent = text;
     this.#message.hidden = text === '';
     this.#again.hidden = !again;
+  }
+
+  drawHearts(left: number, of: number): void {
+    const label = `${left} of ${of} hearts`;
+    if (this.#hearts.ariaLabel === label) return;
+    this.#hearts.hidden = false;
+    this.#hearts.ariaLabel = label;
+    this.#hearts.replaceChildren();
+    for (let i = 0; i < of; i++) make('span', this.#hearts, i < left ? '' : 'lost', '♥');
   }
 
   drawSpots(spots: Spots | null, lane: Lane): void {

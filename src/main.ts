@@ -44,7 +44,7 @@ const view = new RiverView(host, data);
 const keyboard = new Keyboard(window);
 let player: CameraPlayer | null = null;
 let playerStatus: PlayerStatus | null = null;
-let state = newGame();
+let state = newGame(data);
 /** The swim going on, for the log: where it started and the biggest wiggle in it. */
 let swimStart = state;
 let mostWiggle = 0;
@@ -53,6 +53,7 @@ let ready = false;
 
 function startRiver(withCamera: boolean): void {
   screen = 'river';
+  state = newGame(data);
   ui.hideStart();
   logger.log('river.start', { withCamera });
 }
@@ -99,6 +100,13 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyC') player?.forgetSpot();
 });
 
+/** The one line of help: the camera's troubles, or that she's washing back. */
+function sayWhatsUp(washing: boolean): void {
+  const trouble = playerStatus ? data.words.status[playerStatus] : '';
+  const again = playerStatus === 'failed' || playerStatus === 'frozen';
+  ui.say(trouble || (washing ? data.words.washed : ''), again);
+}
+
 /** What she's asking for: her body if the camera is on, else the keys. */
 function readControls(now: number): Controls {
   const keys = keyboard.read();
@@ -110,7 +118,7 @@ function readControls(now: number): Controls {
     playerStatus = status;
     // Only numbers about the tracking: nothing of the picture ever goes in the log.
     logger.log('player.status', { status, ...player.numbers });
-    ui.say(data.words.status[status], status === 'failed' || status === 'frozen');
+    sayWhatsUp(false);
   }
   ui.drawSpots(player.spots, player.lane);
   // Whenever it can't read her, the fish waits where it is.
@@ -126,6 +134,11 @@ function frame(now: number): void {
   state = step(state, readControls(now), frameMs / 1000, data);
   view.render(state, state.elapsedS - before.elapsedS);
   recorder.frame(frameMs, screen, view.pixelRatio);
+  if (screen === 'river') {
+    ui.drawHearts(state.hearts, data.hearts.count);
+    const washing = state.washS > 0;
+    if (washing !== before.washS > 0) sayWhatsUp(washing);
+  }
   ui.drawReadout(() => ({
     status: playerStatus ?? 'keyboard',
     lane: state.lane,
@@ -134,23 +147,35 @@ function frame(now: number): void {
     ...player?.numbers,
   }));
 
-  if (before.speedMps === 0 && state.speedMps > 0) {
+  if (before.speedMps <= 0 && state.speedMps > 0) {
     swimStart = before;
     mostWiggle = 0;
   }
   mostWiggle = Math.max(mostWiggle, player?.wigglePerS ?? 0);
-  if (before.speedMps > 0 && state.speedMps === 0) {
+  if (before.speedMps > 0 && state.speedMps <= 0) {
     logger.log('swim.done', {
       seconds: Number((state.elapsedS - swimStart.elapsedS).toFixed(1)),
       metres: Number((state.distanceM - swimStart.distanceM).toFixed(1)),
       mostWiggle: Number(mostWiggle.toFixed(2)),
     });
   }
+  if (state.hearts < before.hearts) {
+    logger.log('rock.bonk', {
+      heartsLeft: state.hearts,
+      lane: state.lane,
+      metres: Math.round(state.distanceM),
+    });
+  }
+  if (state.rocksPassed > before.rocksPassed) {
+    logger.log('rock.passed', { passed: state.rocksPassed, hearts: state.hearts });
+  }
   if (before.lane !== state.lane) logger.log('lane.change', { from: before.lane, to: state.lane });
 
   // Test hooks (e2e): where the fish is, what the tracking is up to, and the first frame drawn.
   document.body.dataset['distance'] = state.distanceM.toFixed(2);
   document.body.dataset['lane'] = String(state.lane);
+  document.body.dataset['hearts'] = String(state.hearts);
+  document.body.dataset['rocks'] = String(state.rocksPassed);
   document.body.dataset['player'] = playerStatus ?? 'keyboard';
   if (!ready) {
     ready = true;

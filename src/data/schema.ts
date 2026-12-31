@@ -147,7 +147,7 @@ export const animalSchema = z.object({
 
 export const obstaclesSchema = z.object({
   /** What comes, in order, over and over. */
-  course: z.array(z.enum(['rock', 'bobcat', 'bear'])).min(1),
+  course: z.array(z.enum(['rock', 'log', 'bobcat', 'bear'])).min(1),
   firstAheadM: positive,
   /** Once she's past one, how far ahead the next one is. */
   nextAheadM: positive,
@@ -166,9 +166,43 @@ export const obstaclesSchema = z.object({
     colour,
     seed: z.string().min(1),
   }),
+  /** Right across the river: the only way past is over it. */
+  log: z.object({
+    /** Drawn and bumped into from the same number. */
+    radiusM: positive,
+    /** How far each end lies up on its bank. */
+    overM: positive,
+    colours: z.object({ bark: colour, wood: colour, moss: colour }),
+  }),
   animals: z.object({ bobcat: animalSchema, bear: animalSchema }),
   /** Animals start reaching `fromM` ahead of her and are at full stretch `byM` ahead. */
   stretched: z.object({ fromM: positive, byM: positive }),
+});
+
+export const jumpSchema = z.object({
+  /** What counts as a jump. Lengths in torsos, above where she stands. */
+  spot: z.object({
+    riseTorsos: positive,
+    /** Below this she's down again, and the next jump can count. */
+    landTorsos: positive,
+    /** From down to up takes no longer than this. */
+    withinS: positive,
+    /** Her standing height is this share of the way up everywhere she's been in this long. */
+    windowS: positive,
+    standShare: z.number().gt(0).lt(1),
+    /** Watches her for this long before anything counts. */
+    learnS: positive,
+  }),
+  /** The fish's jump: how long, how high, and how far its nose tips up and down. */
+  airS: positive,
+  highM: positive,
+  noseDeg: atLeastZero,
+  /** A jump from this near a log goes over it. From further off it's a hop. */
+  reachM: positive,
+  /** From this far off, the game tells her to jump. */
+  sayM: positive,
+  /** Swimming into a log, the fish waits this long for a late jump before it's a bonk. */
+  lateS: atLeastZero,
 });
 
 export const heartsSchema = z.object({
@@ -301,6 +335,8 @@ export const wordsSchema = z.object({
   again: text,
   /** Out of hearts. */
   washed: text,
+  /** A log is coming up. */
+  log: text,
   /** What to tell her for each state of the body tracking (BodyStatus in src/core/lanes.ts). */
   status: z.object({
     loading: text,
@@ -338,6 +374,7 @@ export const gameDataShape = z.object({
   lanes: lanesSchema,
   obstacles: obstaclesSchema,
   hearts: heartsSchema,
+  jump: jumpSchema,
   tracking: trackingSchema,
   wiggle: wiggleSchema,
   activity: activitySchema,

@@ -1,5 +1,6 @@
 import { readBody } from '../core/body';
 import { ActivityMeter, type ReadPicture } from '../core/activity';
+import { JumpSpotter } from '../core/jump';
 import { effortFor, most, STILL, type Effort } from '../core/pace';
 import { WiggleMeter } from '../core/wiggle';
 import { LaneFinder, type Lane, type SpotStatus, type Spots } from '../core/lanes';
@@ -20,9 +21,11 @@ export class CameraPlayer {
   readonly #lanes: LaneFinder;
   readonly #wiggle: WiggleMeter;
   readonly #activity: ActivityMeter;
+  readonly #jump: JumpSpotter;
   readonly #read: ReadPicture;
   #frame: PoseFrame | null = null;
   #status: PlayerStatus = 'loading';
+  #jumped = false;
 
   private constructor(data: GameData, video: HTMLVideoElement) {
     this.#data = data;
@@ -31,6 +34,7 @@ export class CameraPlayer {
     this.#lanes = new LaneFinder(data);
     this.#wiggle = new WiggleMeter(data.wiggle);
     this.#activity = new ActivityMeter(data.activity);
+    this.#jump = new JumpSpotter(data.jump.spot);
     this.#read = pictureReader(video);
   }
 
@@ -69,6 +73,18 @@ export class CameraPlayer {
     return this.#activity.level;
   }
 
+  /** How far she is above standing, in torsos. */
+  get rise(): number {
+    return this.#jump.rise;
+  }
+
+  /** Whether she has jumped since the last time this was asked. */
+  takeJump(): boolean {
+    const jumped = this.#jumped;
+    this.#jumped = false;
+    return jumped;
+  }
+
   /** The newest look at her: points only, for drawing her as a stick figure. */
   get frame(): PoseFrame | null {
     return this.#frame;
@@ -100,9 +116,12 @@ export class CameraPlayer {
       if (this.#lanes.status !== 'ready') {
         this.#wiggle.reset();
         this.#activity.reset();
+        this.#jump.reset();
+        this.#jumped = false;
       } else if (body) {
         const torso = this.#lanes.torso ?? body.torso;
         this.#wiggle.update(body, torso);
+        if (this.#jump.update(body, torso)) this.#jumped = true;
         this.#activity.update(frame, body, torso, this.#read);
       }
     }

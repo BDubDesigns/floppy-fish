@@ -2,6 +2,7 @@
 // Code reads these; it never repeats them.
 
 import { bananas, fish, splash, swim, timing } from './fish';
+import { jump } from './jump';
 import { lanes } from './lanes';
 import { logs } from './logs';
 import { hearts, obstacles } from './obstacles';
@@ -25,6 +26,7 @@ export const rawGameData: GameDataInput = {
   lanes,
   obstacles,
   hearts,
+  jump,
   tracking,
   wiggle,
   activity,

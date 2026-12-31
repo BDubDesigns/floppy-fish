@@ -31,7 +31,10 @@ Rocks come one at a time, and between them a bobcat or a bear reaches in from th
 of three hearts. Step into another lane to get past: the bobcat blocks the lane beside it, the bear that
 one and the middle.
 
-**Play with the keyboard**: left and right arrows change lanes, Space swims, and Shift with it goes bananas.
+A log lies across the whole river now and then. Jump, and the fish jumps over it. Anywhere else a jump is
+just a hop: it doesn't get past a rock or an animal.
+
+**Play with the keyboard**: left and right arrows change lanes, Space swims, Shift with it goes bananas, and up jumps.
 
 The camera's pictures are read on the device by a pose model the game serves itself. A few hundred grey
 squares of each are compared with the one before to see her move. They're never
@@ -48,6 +51,8 @@ save; the page reloads.
 - Wiggling doesn't start the fish: lower `start` for the number that should have seen it. It swims when
   she's only fidgeting: raise the one that's too high.
 - Too hard to get to full speed: lower `full`. Goes bananas too easily: raise `wild` and `wildest`.
+- Jumps don't count: watch `rise`, how far she is above standing, and lower `riseTorsos` in
+  `src/data/jump.ts`. Wiggling makes the fish jump: raise it.
 - Steps don't switch lanes: lower `stepTorsos` in `src/data/lanes.ts` (the pillows move closer
   together). Lanes switch while she wiggles: raise it.
 

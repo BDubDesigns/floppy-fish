@@ -9,6 +9,8 @@ export interface Body {
   tS: number;
   aspect: number;
   hipsX: number;
+  /** Down the picture, like the model's own points. */
+  hipsY: number;
   shouldersX: number;
   /** Down the picture, like the model's own points. */
   shouldersY: number;
@@ -43,7 +45,8 @@ export function readBody(frame: PoseFrame, seen: GameData['tracking']['seen']): 
   const hipsX = across(leftHip, rightHip);
   const shouldersX = across(leftShoulder, rightShoulder);
   const shouldersY = (leftShoulder.y + rightShoulder.y) / 2;
-  const torso = Math.hypot(hipsX - shouldersX, (leftHip.y + rightHip.y) / 2 - shouldersY);
+  const hipsY = (leftHip.y + rightHip.y) / 2;
+  const torso = Math.hypot(hipsX - shouldersX, hipsY - shouldersY);
   if (torso <= 0) return null;
   const wrist = (index: number): Body['leftWrist'] => {
     const point = clear(index);
@@ -53,6 +56,7 @@ export function readBody(frame: PoseFrame, seen: GameData['tracking']['seen']): 
     tS: frame.timeMs / 1000,
     aspect: frame.aspect,
     hipsX,
+    hipsY,
     shouldersX,
     shouldersY,
     torso,

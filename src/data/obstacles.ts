@@ -2,10 +2,10 @@ import type { GameDataInput } from './schema';
 
 /**
  * What's in the way. There's one at a time; swim past it and the next one in `course` comes, on her
- * side of the river, so there's always something to step around.
+ * side of the river, so there's always something to step around, or to jump.
  */
 export const obstacles = {
-  course: ['rock', 'bobcat', 'rock', 'bear'],
+  course: ['rock', 'log', 'bobcat', 'rock', 'log', 'bear'],
   firstAheadM: 26,
   nextAheadM: 34,
   behindM: 5,
@@ -14,6 +14,11 @@ export const obstacles = {
   forgive: 0.8,
   bounceMps: 5,
   rock: { radiusM: 0.85, colour: 0x8d8a86, seed: 'rock' },
+  log: {
+    radiusM: 0.42,
+    overM: 1.3,
+    colours: { bark: 0x7d5a3c, wood: 0xd9b27c, moss: 0x6fa84f },
+  },
   animals: {
     // How far the paws come out from the bank is what blocks a lane: the bobcat gets the one beside
     // it, and the bear gets the middle one too. The far lane is always free.

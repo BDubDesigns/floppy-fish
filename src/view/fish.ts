@@ -104,6 +104,15 @@ export class FishView {
     this.#leapAbout(wild, dtS);
   }
 
+  /** Up and over: call after render. `left` runs from 1 at take-off to 0 back in the water. */
+  jump(heightM: number, left: number, noseDeg: number): void {
+    const flying = left > 0;
+    // A bananas leap on the way doesn't add up, or it would fly out of the picture.
+    this.object.position.y = Math.max(this.object.position.y, heightM);
+    // Nose up on the way up, and down on the way down.
+    this.object.rotation.x = flying ? (left * 2 - 1) * noseDeg * RAD : 0;
+  }
+
   /** Leap after leap while it's going bananas, always finishing the one it's in. */
   #leapAbout(wild: number, dtS: number): void {
     const { from, highM, perS, turns, stretch } = this.#data.leap;

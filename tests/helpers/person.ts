@@ -8,12 +8,18 @@ export interface Stance {
   visibility?: number;
   /** How far both hands are above where they hang. */
   handsUp?: number;
+  /** How far all of her is off the floor. */
+  up?: number;
 }
 
 /** A frame as the pose model would give it: 0 to 1 across the picture, not mirrored. */
 export function personFrame(tS: number, stance: Stance, aspect = 16 / 9): PoseFrame {
-  const { hipsX, shouldersX = hipsX, torso = 0.25, visibility = 0.9, handsUp = 0 } = stance;
-  const point = (x: number, y: number): Landmark => ({ x: 1 - x / aspect, y, visibility });
+  const { hipsX, shouldersX = hipsX, torso = 0.25, visibility = 0.9, handsUp = 0, up = 0 } = stance;
+  const point = (x: number, y: number): Landmark => ({
+    x: 1 - x / aspect,
+    y: y - up,
+    visibility,
+  });
   const landmarks = Array.from({ length: 33 }, () => point(hipsX, 0.5));
   const half = torso * 0.35;
   // Her left is on the left of a mirror.

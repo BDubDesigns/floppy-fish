@@ -19,7 +19,15 @@ npm ci
 npm run dev        # then open the http://localhost address it prints
 ```
 
-Hold **Space** (or the up arrow) to swim. Let go and the fish glides to a stop.
+**Turn the camera on**, stand back until it sees you from your head to your knees, and stand still on
+your middle spot. Then step left or right to change lanes. The map in the corner shows your three
+spots: that's where the pillows go. `C` finds the middle spot again and `T` shows the live tracking
+numbers.
+
+**Play with the keyboard**: left and right arrows change lanes, Space swims.
+
+The camera's pictures are read on the device by a pose model the game serves itself. They're never
+saved, logged, uploaded or shown. The first `npm run dev` downloads that model (5.8 MB).
 
 ## Where things are
 

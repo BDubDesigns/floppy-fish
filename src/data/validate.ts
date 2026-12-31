@@ -23,6 +23,11 @@ function checkConsistency(data: GameData, ctx: z.RefinementCtx): void {
   if (data.river.behindM <= data.camera.backM) {
     issue(['river', 'behindM'], 'The river ends in front of the camera');
   }
+  // The outer lanes, with the fish in them, stay between the banks.
+  const outerM = data.lanes.spacingM + data.fish.heightM;
+  if (outerM > data.river.widthM / 2) {
+    issue(['lanes', 'spacingM'], `The side lanes reach ${outerM} m out, past the river's edge`);
+  }
   const ranges: [Path, number, number][] = [
     [['river', 'trees'], data.river.trees.minHeightM, data.river.trees.maxHeightM],
     [['river', 'pebbles'], data.river.pebbles.minSizeM, data.river.pebbles.maxSizeM],

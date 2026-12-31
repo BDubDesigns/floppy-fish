@@ -22,17 +22,21 @@ export default defineConfig({
     // Local runs draw 3D on the machine's GPU (ANGLE on Vulkan, as a phone does): about 5× faster
     // than the software renderer, and a machine with no GPU falls back to software anyway. CI's
     // runners have no GPU and stay in software; PW_SOFTWARE=1 does the same locally.
-    ...(!process.env.CI &&
-      !process.env.PW_SOFTWARE && {
-        launchOptions: {
-          args: [
-            '--use-angle=vulkan',
-            '--enable-features=Vulkan',
-            '--ignore-gpu-blocklist',
-            '--enable-gpu',
-          ],
-        },
-      }),
+    launchOptions: {
+      args: [
+        // A pretend camera, so no test ever turns on a real one.
+        '--use-fake-device-for-media-stream',
+        '--use-fake-ui-for-media-stream',
+        ...(process.env.CI || process.env.PW_SOFTWARE
+          ? []
+          : [
+              '--use-angle=vulkan',
+              '--enable-features=Vulkan',
+              '--ignore-gpu-blocklist',
+              '--enable-gpu',
+            ]),
+      ],
+    },
   },
   // A laptop's screen, where the game is tested first, drawn at 1x: CI draws 3D in software, so
   // every extra pixel slows every step that waits for a frame. One test draws at 2x (app.spec.ts).

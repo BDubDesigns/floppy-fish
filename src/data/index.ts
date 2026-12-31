@@ -2,15 +2,28 @@
 // Code reads these; it never repeats them.
 
 import { fish, swim, timing } from './fish';
+import { lanes } from './lanes';
 import { logs } from './logs';
 import { camera, river } from './river';
 import type { GameData, GameDataInput } from './schema';
+import { tracking } from './tracking';
 import { parseGameData } from './validate';
+import { words } from './words';
 
 export * from './schema';
 export { GameDataError, parseGameData } from './validate';
 
-export const rawGameData: GameDataInput = { river, camera, fish, swim, timing, logs };
+export const rawGameData: GameDataInput = {
+  river,
+  camera,
+  fish,
+  swim,
+  lanes,
+  tracking,
+  words,
+  timing,
+  logs,
+};
 
 /** The validated game data. Throws a GameDataError if anything in src/data is wrong. */
 export function loadGameData(): GameData {

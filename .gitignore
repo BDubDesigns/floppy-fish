@@ -10,3 +10,6 @@ e2e-times
 # (which reads this file) skip them, or they'd check every file twice and run out of memory.
 .claude/worktrees/
 *.tmp.mjs
+# The pose model and its runtime: tools/tracking/fetch-model.mjs puts them there.
+public/models/
+public/wasm/

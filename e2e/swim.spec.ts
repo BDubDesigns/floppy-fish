@@ -3,9 +3,15 @@ import { expect, test, type Page } from '@playwright/test';
 const distance = async (page: Page): Promise<number> =>
   Number(await page.locator('body').getAttribute('data-distance'));
 
-test('the river waits, and the fish swims only while asked', async ({ page }) => {
+/** Starts the river with the keyboard. */
+async function play(page: Page): Promise<void> {
   await page.goto('/');
   await expect(page.locator('body')).toHaveAttribute('data-view', 'ready');
+  await page.getByRole('button', { name: 'Play with the keyboard' }).click();
+}
+
+test('the river waits, and the fish swims only while asked', async ({ page }) => {
+  await play(page);
   await page.waitForTimeout(500);
   expect(await distance(page)).toBe(0);
 
@@ -21,4 +27,17 @@ test('the river waits, and the fish swims only while asked', async ({ page }) =>
       return (await distance(page)) - before;
     })
     .toBe(0);
+});
+
+test('the arrows change lanes, and stop at the banks', async ({ page }) => {
+  await play(page);
+  const lane = page.locator('body');
+  await expect(lane).toHaveAttribute('data-lane', '0');
+  await page.keyboard.press('ArrowRight');
+  await expect(lane).toHaveAttribute('data-lane', '1');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await expect(lane).toHaveAttribute('data-lane', '0');
+  await page.keyboard.press('ArrowLeft');
+  await expect(lane).toHaveAttribute('data-lane', '-1');
 });

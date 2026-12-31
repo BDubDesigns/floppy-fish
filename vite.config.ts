@@ -21,6 +21,8 @@ const branch = process.env['CF_PAGES_BRANCH'] ?? git('rev-parse', '--abbrev-ref'
 const commit = process.env['CF_PAGES_COMMIT_SHA'] ?? git('rev-parse', 'HEAD') ?? '';
 
 export default defineConfig({
+  // Relative paths, so the pose model loads wherever the game is served (src/core/assetUrl.ts).
+  base: './',
   define: {
     'import.meta.env.VITE_BRANCH': JSON.stringify(branch),
     'import.meta.env.VITE_COMMIT': JSON.stringify(commit),

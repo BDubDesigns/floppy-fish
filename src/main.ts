@@ -2,9 +2,12 @@ import { mountDebugMenu } from '@qcfailed/kit/debug-menu';
 import { buildLabel } from '@qcfailed/kit/logs';
 import { startLogger } from '@qcfailed/kit/logs/browser';
 import { FrameRecorder } from '@qcfailed/kit/perf';
-import { newGame, step } from './core/state';
+import { newGame, step, type Controls } from './core/state';
 import { loadGameData } from './data';
 import { Keyboard } from './input/keyboard';
+import { CameraPlayer, type PlayerStatus } from './input/player';
+import { CameraError } from './tracking/camera';
+import { Ui } from './ui/ui';
 import { RiverView } from './view/scene';
 
 // Bad data throws here, at startup, with every problem listed.
@@ -16,7 +19,7 @@ if (!host) throw new Error('Missing #app');
 // grown-ups' menu (a pattern of corner taps, data.logs.gesture; never a button). Log what you'd
 // want to read after a playtest you didn't watch: logger.log('area.what', { …plain values }).
 const build = buildLabel(import.meta.env.VITE_BRANCH, import.meta.env.VITE_COMMIT);
-const screen = 'river';
+let screen: 'start' | 'river' = 'start';
 const logger = await startLogger({
   dbName: data.logs.dbName,
   keepEvents: data.logs.keepEvents,
@@ -39,29 +42,103 @@ mountDebugMenu({
 
 const view = new RiverView(host, data);
 const keyboard = new Keyboard(window);
+let player: CameraPlayer | null = null;
+let playerStatus: PlayerStatus | null = null;
 let state = newGame();
 let last = performance.now();
 let ready = false;
 
+function startRiver(withCamera: boolean): void {
+  screen = 'river';
+  ui.hideStart();
+  logger.log('river.start', { withCamera });
+}
+
+let starting = false;
+async function startCameraPlayer(): Promise<void> {
+  if (starting) return;
+  starting = true;
+  player?.stop();
+  player = null;
+  playerStatus = null;
+  try {
+    player = await CameraPlayer.start(data);
+    startRiver(true);
+  } catch (error) {
+    const problem = error instanceof CameraError ? error.problem : 'unknown';
+    logger.log('camera.failed', { problem });
+    screen = 'start';
+    ui.say('');
+    ui.drawSpots(null, 0);
+    ui.showStart(data.words.cameraProblem[problem]);
+  } finally {
+    starting = false;
+  }
+}
+
+const ui = new Ui(data.words, {
+  camera: () => void startCameraPlayer(),
+  keyboard: () => {
+    startRiver(false);
+  },
+  again: () => void startCameraPlayer(),
+});
+ui.showStart();
+ui.drawSpots(null, 0);
+
 window.addEventListener('resize', () => {
   view.resize();
 });
+window.addEventListener('keydown', (event) => {
+  if (event.repeat) return;
+  // For whoever is setting up: T shows the numbers, C finds her middle spot again.
+  if (event.code === 'KeyT') ui.toggleReadout();
+  if (event.code === 'KeyC') player?.forgetSpot();
+});
+
+/** What she's asking for: her body if the camera is on, else the keys. */
+function readControls(now: number): Controls {
+  const keys = keyboard.read();
+  if (screen === 'start') return { swim: 0, lane: state.lane };
+  if (!player) return keys;
+  player.update(now);
+  const { status } = player;
+  if (status !== playerStatus) {
+    playerStatus = status;
+    // Only numbers about the tracking: nothing of the picture ever goes in the log.
+    logger.log('player.status', { status, ...player.numbers });
+    ui.say(data.words.status[status], status === 'failed' || status === 'frozen');
+  }
+  ui.drawSpots(player.spots, player.lane);
+  // Whenever it can't read her, the fish waits where it is.
+  if (status !== 'ready') return { swim: 0, lane: state.lane };
+  return { swim: keys.swim, lane: player.lane };
+}
 
 function frame(now: number): void {
   const frameMs = now - last;
   last = now;
   const before = state;
-  state = step(state, keyboard.read(), frameMs / 1000, data);
+  state = step(state, readControls(now), frameMs / 1000, data);
   view.render(state, state.elapsedS - before.elapsedS);
   recorder.frame(frameMs, screen, view.pixelRatio);
+  ui.drawReadout(() => ({
+    status: playerStatus ?? 'keyboard',
+    lane: state.lane,
+    speed: state.speedMps.toFixed(1),
+    ...player?.numbers,
+  }));
 
   if (before.speedMps === 0 && state.speedMps > 0) logger.log('swim.start');
   if (before.speedMps > 0 && state.speedMps === 0) {
     logger.log('swim.stop', { distanceM: Math.round(state.distanceM) });
   }
+  if (before.lane !== state.lane) logger.log('lane.change', { from: before.lane, to: state.lane });
 
-  // Test hooks (e2e): where the fish is, and that the first frame is drawn.
+  // Test hooks (e2e): where the fish is, what the tracking is up to, and the first frame drawn.
   document.body.dataset['distance'] = state.distanceM.toFixed(2);
+  document.body.dataset['lane'] = String(state.lane);
+  document.body.dataset['player'] = playerStatus ?? 'keyboard';
   if (!ready) {
     ready = true;
     document.body.dataset['view'] = 'ready';

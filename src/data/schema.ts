@@ -153,11 +153,40 @@ export const trackingSchema = z.object({
   }),
 });
 
+export const wiggleSchema = z.object({
+  /** Wiggling is measured over this long: about one slow wiggle. */
+  windowS: positive,
+  /** Moves smaller than this are the tracker trembling, not her. */
+  slackTorsos: atLeastZero,
+  /** How much each part of her counts. 0 leaves it out. The part that wiggles most decides. */
+  parts: z.object({ hips: atLeastZero, shoulders: atLeastZero, arms: atLeastZero }),
+  /** Back-and-forth movement, in torsos a second: where swimming starts, and flat out. */
+  startPerS: positive,
+  fullPerS: positive,
+  /** How hard the smallest wiggle swims, out of 1: enough to see it work. */
+  gentlest: z.number().min(0).max(1),
+  /** Still for this long and the fish stops. */
+  stillS: positive,
+});
+
+export const splashSchema = z.object({
+  /** The most drops in the air at once. */
+  drops: count,
+  /** New drops a second, flat out. */
+  perS: atLeastZero,
+  upMps: positive,
+  outMps: atLeastZero,
+  gravityMps2: positive,
+  sizeM: positive,
+  colour,
+});
+
 const text = z.string().min(1);
 
 export const wordsSchema = z.object({
   title: text,
   intro: text,
+  how: text,
   privacy: text,
   camera: text,
   keyboard: text,
@@ -193,9 +222,11 @@ export const gameDataShape = z.object({
   river: riverSchema,
   camera: cameraSchema,
   fish: fishSchema,
+  splash: splashSchema,
   swim: swimSchema,
   lanes: lanesSchema,
   tracking: trackingSchema,
+  wiggle: wiggleSchema,
   words: wordsSchema,
   timing: timingSchema,
   /** The playtest log and the grown-ups' menu (src/data/logs.ts). */

@@ -22,6 +22,8 @@ export interface PoseFrame {
 export const POINT = {
   leftShoulder: 11,
   rightShoulder: 12,
+  leftWrist: 15,
+  rightWrist: 16,
   leftHip: 23,
   rightHip: 24,
 } as const;

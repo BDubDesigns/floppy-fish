@@ -28,6 +28,9 @@ function checkConsistency(data: GameData, ctx: z.RefinementCtx): void {
   if (outerM > data.river.widthM / 2) {
     issue(['lanes', 'spacingM'], `The side lanes reach ${outerM} m out, past the river's edge`);
   }
+  if (data.wiggle.startPerS >= data.wiggle.fullPerS) {
+    issue(['wiggle', 'fullPerS'], 'Flat out must take more wiggling than starting does');
+  }
   const ranges: [Path, number, number][] = [
     [['river', 'trees'], data.river.trees.minHeightM, data.river.trees.maxHeightM],
     [['river', 'pebbles'], data.river.pebbles.minSizeM, data.river.pebbles.maxSizeM],

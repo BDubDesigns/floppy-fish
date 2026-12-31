@@ -3,6 +3,7 @@ import type { GameState } from '../core/state';
 import type { GameData } from '../data';
 import { FishView } from './fish';
 import { Scenery } from './scenery';
+import { Splash } from './splash';
 import { Water } from './water';
 
 /** The three.js view: draws the game state, never changes it. The fish stays; the river moves. */
@@ -13,6 +14,7 @@ export class RiverView {
   readonly #scenery: Scenery;
   readonly #water: Water;
   readonly #fish: FishView;
+  readonly #splash: Splash;
   readonly #host: HTMLElement;
   readonly #data: GameData;
 
@@ -34,7 +36,13 @@ export class RiverView {
     this.#scenery = new Scenery(river, data.lanes);
     this.#water = new Water(river);
     this.#fish = new FishView(data.fish);
-    this.#scene.add(this.#scenery.object, this.#water.object, this.#fish.object);
+    this.#splash = new Splash(data.splash);
+    this.#scene.add(
+      this.#scenery.object,
+      this.#water.object,
+      this.#fish.object,
+      this.#splash.object,
+    );
 
     this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa99, 2));
     const sun = new THREE.DirectionalLight(0xfff4d6, 2);
@@ -71,7 +79,9 @@ export class RiverView {
     this.#fish.object.rotation.y =
       -Math.max(-1, Math.min(1, slide)) * lanes.leanDeg * (Math.PI / 180);
     this.#camera.position.x = state.xM * lanes.cameraFollow;
-    this.#fish.render(state.speedMps / swim.maxSpeedMps, dtS);
+    const effort = state.speedMps / swim.maxSpeedMps;
+    this.#fish.render(effort, dtS);
+    this.#splash.render(state.xM, effort, state.speedMps, dtS);
     this.#renderer.render(this.#scene, this.#camera);
   }
 }

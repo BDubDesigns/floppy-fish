@@ -24,6 +24,8 @@ your middle spot. Then wiggle to swim, stand still to stop, and step left or rig
 spots: that's where the pillows go. `C` finds the middle spot again and `T` shows the live tracking
 numbers.
 
+A rock costs one of three hearts. Step into another lane to get past it.
+
 **Play with the keyboard**: left and right arrows change lanes, Space swims.
 
 The camera's pictures are read on the device by a pose model the game serves itself. They're never

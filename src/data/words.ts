@@ -10,6 +10,7 @@ export const words = {
   keyboard: 'Play with the keyboard',
   keyboardHelp: 'Left and right arrows change lanes. Hold Space to swim.',
   again: 'Try again',
+  washed: 'Phew! Catch your breath…',
   status: {
     loading: 'Waking up the fish…',
     failed: "The body tracker didn't load.",

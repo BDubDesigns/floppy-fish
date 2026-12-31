@@ -1,5 +1,6 @@
 import { gestureProblems } from '@qcfailed/kit/debug-menu/gesture';
 import { z } from 'zod';
+import { bonkReach } from '../core/state';
 import { gameDataShape, type GameData } from './schema';
 
 type Path = (string | number)[];
@@ -30,6 +31,21 @@ function checkConsistency(data: GameData, ctx: z.RefinementCtx): void {
   }
   if (data.wiggle.startPerS >= data.wiggle.fullPerS) {
     issue(['wiggle', 'fullPerS'], 'Flat out must take more wiggling than starting does');
+  }
+  const reach = bonkReach(data);
+  if (reach.acrossM >= data.lanes.spacingM) {
+    issue(['rock', 'radiusM'], 'The rock blocks the lane next to it, so there is no way past');
+  }
+  // A bonk has to throw the fish clear of the rock, or it would be stuck in it.
+  const thrownM = data.rock.bounceMps ** 2 / (2 * data.swim.speedUpMps2);
+  if (thrownM < reach.alongM) {
+    issue(
+      ['rock', 'bounceMps'],
+      `A bonk throws the fish ${thrownM.toFixed(2)} m, still in the rock`,
+    );
+  }
+  if (data.rock.behindM <= data.camera.backM) {
+    issue(['rock', 'behindM'], 'The rock would vanish while the camera still sees it');
   }
   const ranges: [Path, number, number][] = [
     [['river', 'trees'], data.river.trees.minHeightM, data.river.trees.maxHeightM],

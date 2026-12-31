@@ -2,26 +2,102 @@ import { z } from 'zod';
 import { logsSchema } from './logs';
 
 const positive = z.number().positive();
+const atLeastZero = z.number().min(0);
+const count = z.number().int().positive();
 /** A colour as a 0xRRGGBB number. */
 const colour = z.number().int().min(0).max(0xffffff);
 
-/** The demo's one piece of gameplay: a cube that spins. */
-export const cubeSchema = z.object({
-  /** Edge length in world units. The view sizes the mesh from this, never the other way round. */
-  size: positive,
-  /** Spin speed in radians per second. */
-  spinRadPerS: z.number(),
-  colour,
+/** How the river is drawn. Looks only: none of it changes the rules. */
+export const riverSchema = z.object({
+  /** Bank to bank. */
+  widthM: positive,
+  /** How far ahead the river is drawn; it has faded into the sky by then. */
+  aheadM: positive,
+  /** How far behind the fish it's drawn: past the camera. */
+  behindM: positive,
+  /** The scenery repeats after this many metres. */
+  stretchM: positive,
+  bank: z.object({ widthM: positive, heightM: positive, slopeM: positive }),
+  /** The water's ripples. They stay with the river, so swimming past them reads as speed. */
+  waves: z.object({
+    heightM: atLeastZero,
+    lengthM: positive,
+    speedRadPerS: atLeastZero,
+    /** Size of the water's facets. */
+    cellM: positive,
+  }),
+  /** Trees per stretch, both banks together. */
+  trees: z.object({
+    count,
+    minHeightM: positive,
+    maxHeightM: positive,
+    fromWaterM: positive,
+    spreadM: positive,
+  }),
+  pebbles: z.object({ count, minSizeM: positive, maxSizeM: positive }),
+  /** Streaks of foam on the water: most of what shows how fast the fish swims. */
+  foam: z.object({
+    count,
+    minLengthM: positive,
+    maxLengthM: positive,
+    widthM: positive,
+    opacity: z.number().min(0).max(1),
+  }),
+  /** Where the scenery lands: the same seed always gives the same river. */
+  seed: z.string().min(1),
+  colours: z.object({
+    sky: colour,
+    water: colour,
+    foam: colour,
+    grass: colour,
+    trunk: colour,
+    leaves: z.array(colour).min(1),
+    pebble: colour,
+  }),
 });
 
-/** How the scene is drawn. Looks only: none of it changes the rules. */
-export const sceneSchema = z.object({
-  background: colour,
-  cameraFovDeg: z.number().min(10).max(120),
-  /** Camera distance from the cube's centre. Must leave the whole cube in front of the camera. */
-  cameraDistance: positive,
-  /** Cap on devicePixelRatio: cheap phones with 3x screens can't fill every pixel. */
+/** The camera: low and right behind the fish, looking up the river. */
+export const cameraSchema = z.object({
+  fovDeg: z.number().min(10).max(120),
+  /** Behind and above the fish's middle. */
+  backM: positive,
+  upM: positive,
+  /** The point on the water it looks at, ahead of the fish. */
+  lookAheadM: positive,
+  nearM: positive,
+  /** Cap on devicePixelRatio: weak graphics can't fill every pixel of a sharp screen. */
   maxPixelRatio: z.number().min(1).max(4),
+});
+
+const flapSchema = z.object({
+  /** Flaps per second. */
+  perS: positive,
+  /** How far the tail, the body and the roll swing each way. */
+  tailDeg: atLeastZero,
+  bodyDeg: atLeastZero,
+  rollDeg: atLeastZero,
+  /** How high each flop lifts it off the water. */
+  hopM: atLeastZero,
+});
+
+export const fishSchema = z.object({
+  /** Nose to the start of the tail. */
+  lengthM: positive,
+  /** Back to belly: across the river, since it lies on its side. */
+  heightM: positive,
+  thicknessM: positive,
+  /** Its middle's height above the water. */
+  floatM: z.number(),
+  /** The flap floating still and swimming flat out; in between, a mix. */
+  flap: z.object({ idle: flapSchema, swim: flapSchema }),
+  colours: z.object({ body: colour, belly: colour, fin: colour, eye: colour, pupil: colour }),
+});
+
+export const swimSchema = z.object({
+  maxSpeedMps: positive,
+  speedUpMps2: positive,
+  /** The glide to a stop once she holds still. */
+  slowDownMps2: positive,
 });
 
 export const timingSchema = z.object({
@@ -30,8 +106,10 @@ export const timingSchema = z.object({
 });
 
 export const gameDataShape = z.object({
-  cube: cubeSchema,
-  scene: sceneSchema,
+  river: riverSchema,
+  camera: cameraSchema,
+  fish: fishSchema,
+  swim: swimSchema,
   timing: timingSchema,
   /** The playtest log and the grown-ups' menu (src/data/logs.ts). */
   logs: logsSchema,
@@ -41,5 +119,3 @@ export const gameDataShape = z.object({
 export type GameDataInput = z.input<typeof gameDataShape>;
 /** The validated data the game reads. */
 export type GameData = z.output<typeof gameDataShape>;
-export type Cube = GameData['cube'];
-export type Scene = GameData['scene'];

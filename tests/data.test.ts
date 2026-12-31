@@ -7,18 +7,18 @@ describe('game data', () => {
   });
 
   it('fails loudly on a bad field', () => {
-    const bad = { ...rawGameData, cube: { ...rawGameData.cube, size: -1 } };
+    const bad = { ...rawGameData, swim: { ...rawGameData.swim, maxSpeedMps: -1 } };
     expect(() => parseGameData(bad)).toThrow(GameDataError);
-    expect(() => parseGameData(bad)).toThrow(/cube\.size/);
+    expect(() => parseGameData(bad)).toThrow(/swim\.maxSpeedMps/);
   });
 
   it('fails loudly on a missing area', () => {
-    const bad = { cube: rawGameData.cube, scene: rawGameData.scene };
+    const bad = { river: rawGameData.river, fish: rawGameData.fish };
     expect(() => parseGameData(bad)).toThrow(GameDataError);
   });
 
   it('fails loudly when numbers disagree across files', () => {
-    const bad = { ...rawGameData, scene: { ...rawGameData.scene, cameraDistance: 0.5 } };
-    expect(() => parseGameData(bad)).toThrow(/inside the cube/);
+    const bad = { ...rawGameData, camera: { ...rawGameData.camera, backM: 0.5 } };
+    expect(() => parseGameData(bad)).toThrow(/inside the fish/);
   });
 });

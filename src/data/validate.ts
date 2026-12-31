@@ -12,13 +12,24 @@ function checkConsistency(data: GameData, ctx: z.RefinementCtx): void {
   const issue = (path: Path, message: string): void => {
     ctx.addIssue({ code: 'custom', path, message });
   };
-  // The cube's corners reach sqrt(3)/2 of its edge from the centre; the camera must sit outside.
-  const reach = (Math.sqrt(3) / 2) * data.cube.size;
-  if (data.scene.cameraDistance <= reach) {
+  // The camera sits behind the fish: any closer and the lens is inside its tail.
+  if (data.camera.backM <= data.fish.lengthM) {
     issue(
-      ['scene', 'cameraDistance'],
-      `Camera at ${data.scene.cameraDistance} is inside the cube (corners reach ${reach.toFixed(2)})`,
+      ['camera', 'backM'],
+      `Camera ${data.camera.backM} m back is inside the fish (${data.fish.lengthM} m long)`,
     );
+  }
+  // The river is drawn past the camera, or its near end shows.
+  if (data.river.behindM <= data.camera.backM) {
+    issue(['river', 'behindM'], 'The river ends in front of the camera');
+  }
+  const ranges: [Path, number, number][] = [
+    [['river', 'trees'], data.river.trees.minHeightM, data.river.trees.maxHeightM],
+    [['river', 'pebbles'], data.river.pebbles.minSizeM, data.river.pebbles.maxSizeM],
+    [['river', 'foam'], data.river.foam.minLengthM, data.river.foam.maxLengthM],
+  ];
+  for (const [path, min, max] of ranges) {
+    if (min > max) issue(path, `Smallest (${min}) is bigger than biggest (${max})`);
   }
   // The grown-ups' menu: a corner pattern a child won't hit by accident.
   for (const problem of gestureProblems(data.logs.gesture)) issue(['logs', 'gesture'], problem);

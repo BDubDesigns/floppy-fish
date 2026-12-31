@@ -9,12 +9,16 @@ const RAD = Math.PI / 180;
  */
 export class FishView {
   readonly object = new THREE.Group();
+  readonly #spin = new THREE.Group();
   readonly #body = new THREE.Group();
   readonly #tail = new THREE.Group();
   readonly #fin = new THREE.Group();
   readonly #data: GameData['fish'];
   /** Where it is in its flap (radians). It only drives looks, so the view keeps it. */
   #phase = 0;
+  /** How far through a leap it is, 0 to 1, or null in the water; and how many it's done. */
+  #leap: number | null = null;
+  #leaps = 0;
 
   constructor(data: GameData['fish']) {
     this.#data = data;
@@ -79,14 +83,16 @@ export class FishView {
     pupil.position.copy(eye.position).add(new THREE.Vector3(0, eyeM * 0.27, eyeM * 0.16));
 
     this.#body.add(body, belly, back, this.#tail, this.#fin, eye, pupil);
-    this.object.add(this.#body);
+    this.#spin.add(this.#body);
+    this.object.add(this.#spin);
   }
 
-  /** `effort` runs from 0 (floating still) to 1 (swimming flat out). */
-  render(effort: number, dtS: number): void {
-    const { idle, swim } = this.#data.flap;
+  /** `effort` runs from 0 (floating still) to 1 (swimming flat out), and `wild` from 0 to 1. */
+  render(effort: number, wild: number, dtS: number): void {
+    const { idle, swim, wild: bananas } = this.#data.flap;
+    const { lerp } = THREE.MathUtils;
     const mix = (key: keyof typeof idle): number =>
-      THREE.MathUtils.lerp(idle[key], swim[key], effort);
+      lerp(lerp(idle[key], swim[key], effort), bananas[key], wild);
     this.#phase = (this.#phase + dtS * mix('perS') * Math.PI * 2) % (Math.PI * 2);
     const swing = Math.sin(this.#phase);
     // On its side, a fish's side-to-side swim turns into up and down: head up, tail down, flop.
@@ -95,5 +101,27 @@ export class FishView {
     this.#tail.rotation.x = Math.sin(this.#phase - 1) * mix('tailDeg') * RAD;
     this.#fin.rotation.x = -Math.abs(swing) * mix('bodyDeg') * RAD;
     this.#body.position.y = this.#data.floatM + Math.abs(swing) * mix('hopM');
+    this.#leapAbout(wild, dtS);
+  }
+
+  /** Leap after leap while it's going bananas, always finishing the one it's in. */
+  #leapAbout(wild: number, dtS: number): void {
+    const { from, highM, perS, turns, stretch } = this.#data.leap;
+    if (this.#leap !== null) {
+      this.#leap += dtS * perS;
+      if (this.#leap >= 1) {
+        this.#leap = null;
+        this.#leaps++;
+      }
+    }
+    if (this.#leap === null && wild >= from) this.#leap = 0;
+    const along = this.#leap ?? 0;
+    const up = Math.sin(along * Math.PI);
+    const turn = THREE.MathUtils.smoothstep(along, 0, 1) * turns * Math.PI * 2;
+    // A roll, a somersault, a spin like a propeller, and round again.
+    const way = this.#leaps % 3;
+    this.object.position.y = up * highM;
+    this.#spin.rotation.set(way === 1 ? turn : 0, way === 2 ? turn : 0, way === 0 ? turn : 0);
+    this.#spin.scale.setScalar(1 + up * stretch);
   }
 }

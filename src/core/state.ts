@@ -6,6 +6,8 @@ import { bonkZone, nextObstacle, type Obstacle } from './obstacles';
 export interface Controls {
   /** How hard she's swimming: 0 holds still, 1 is flat out. */
   swim: number;
+  /** How bananas the fish goes: 0 to 1. */
+  wild: number;
   lane: Lane;
 }
 
@@ -15,6 +17,8 @@ export interface GameState {
   distanceM: number;
   /** Below zero while it bounces or washes back. */
   speedMps: number;
+  /** How bananas the fish is going, 0 to 1. */
+  wild: number;
   /** The lane the fish is in, or sliding to. */
   lane: Lane;
   /** Where the fish is across the river: 0 is the middle, more is right. */
@@ -36,6 +40,7 @@ export function newGame(data: GameData): GameState {
   return {
     distanceM: 0,
     speedMps: 0,
+    wild: 0,
     lane: 0,
     xM: 0,
     obstacle: nextObstacle(0, 0, data.obstacles.firstAheadM, data),
@@ -71,11 +76,13 @@ export function step(state: GameState, controls: Controls, dtS: number, data: Ga
   const laneX = controls.lane * data.lanes.spacingM;
   next.xM = laneX + (state.xM - laneX) * Math.exp(-data.lanes.slidePerS * dt);
 
-  const { maxSpeedMps, speedUpMps2, slowDownMps2 } = data.swim;
+  const { maxSpeedMps, wildSpeedMps, wildUpS, wildDownS, speedUpMps2, slowDownMps2 } = data.swim;
   const washing = state.washS > 0;
-  const wanted = washing
-    ? -data.hearts.washMps
-    : Math.min(Math.max(controls.swim, 0), 1) * maxSpeedMps;
+  const wildWanted = washing ? 0 : Math.min(Math.max(controls.wild, 0), 1);
+  const wildS = wildWanted > state.wild ? wildUpS : wildDownS;
+  next.wild = approach(state.wild, wildWanted, dt / wildS);
+  const topMps = maxSpeedMps + (wildSpeedMps - maxSpeedMps) * next.wild;
+  const wanted = washing ? -data.hearts.washMps : Math.min(Math.max(controls.swim, 0), 1) * topMps;
   const rate = wanted > state.speedMps ? speedUpMps2 : slowDownMps2;
   next.speedMps = approach(state.speedMps, wanted, rate * dt);
   next.distanceM = state.distanceM + next.speedMps * dt;
@@ -87,6 +94,7 @@ export function step(state: GameState, controls: Controls, dtS: number, data: Ga
   // Obstacles are solid, hearts or no hearts. On its way back out, the fish has already bounced.
   if (next.speedMps >= 0 && touches(next, data)) {
     next.speedMps = -data.obstacles.bounceMps;
+    next.wild = 0;
     if (next.safeS === 0) {
       next.hearts = Math.max(0, next.hearts - 1);
       next.safeS = data.hearts.safeS;

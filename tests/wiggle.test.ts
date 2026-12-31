@@ -21,7 +21,7 @@ function watch(
       data.tracking.seen,
     );
     if (body) meter.update(body, TORSO);
-    swims.push(meter.swim(tS));
+    swims.push(meter.effort(tS).swim);
   }
   return swims;
 }

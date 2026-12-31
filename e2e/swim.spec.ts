@@ -77,3 +77,14 @@ test('the bobcat and the bear come after rocks, and a free lane gets past them',
   await expect(body).toHaveAttribute('data-passed', '4', { timeout: 60_000 });
   await expect(body).toHaveAttribute('data-hearts', '3');
 });
+
+test('Shift with Space goes bananas, and letting go calms the fish down', async ({ page }) => {
+  await play(page);
+  const body = page.locator('body');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('Space');
+  await expect(body).toHaveAttribute('data-wild', '1.00', { timeout: 20_000 });
+  await page.keyboard.up('Shift');
+  await expect(body).toHaveAttribute('data-wild', '0.00', { timeout: 20_000 });
+});

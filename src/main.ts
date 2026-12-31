@@ -2,6 +2,7 @@ import { mountDebugMenu } from '@qcfailed/kit/debug-menu';
 import { buildLabel } from '@qcfailed/kit/logs';
 import { startLogger } from '@qcfailed/kit/logs/browser';
 import { FrameRecorder } from '@qcfailed/kit/perf';
+import { most, STILL, type Effort } from './core/pace';
 import { newGame, step, type Controls } from './core/state';
 import { loadGameData } from './data';
 import { Keyboard } from './input/keyboard';
@@ -48,12 +49,16 @@ let state = newGame(data);
 /** The swim going on, for the log: where it started and the biggest wiggle in it. */
 let swimStart = state;
 let mostWiggle = 0;
+let mostMoving = 0;
+/** The most of each movement number since they were last logged. */
+let moves = { sinceS: 0, wiggle: 0, moving: 0, swim: 0, wild: 0 };
 let last = performance.now();
 let ready = false;
 
 function startRiver(withCamera: boolean): void {
   screen = 'river';
   state = newGame(data);
+  moves = { sinceS: 0, wiggle: 0, moving: 0, swim: 0, wild: 0 };
   ui.hideStart();
   logger.log('river.start', { withCamera });
 }
@@ -114,7 +119,7 @@ function sayWhatsUp(washing: boolean): void {
 /** What she's asking for: her body if the camera is on, else the keys. */
 function readControls(now: number): Controls {
   const keys = keyboard.read();
-  if (screen === 'start') return { swim: 0, lane: state.lane };
+  if (screen === 'start') return { ...STILL, lane: state.lane };
   if (!player) return keys;
   player.update(now);
   const { status } = player;
@@ -130,9 +135,31 @@ function readControls(now: number): Controls {
     ui.cameraView.draw(player.frame, player.spots, player.lane);
   }
   // Whenever it can't read her, the fish waits where it is.
-  if (status !== 'ready') return { swim: 0, lane: state.lane };
+  if (status !== 'ready') return { ...STILL, lane: state.lane };
   // Space still helps, for a grown-up testing the lanes alone.
-  return { swim: Math.max(player.swim(now), keys.swim), lane: player.lane };
+  const effort = player.effort(now);
+  noteMoves(player, effort);
+  return { ...most(effort, keys), lane: player.lane };
+}
+
+/** Logs how the skeleton and the picture each read her, every little while. Numbers only. */
+function noteMoves({ wigglePerS, moving }: CameraPlayer, { swim, wild }: Effort): void {
+  moves.wiggle = Math.max(moves.wiggle, wigglePerS);
+  moves.moving = Math.max(moves.moving, moving);
+  moves.swim = Math.max(moves.swim, swim);
+  moves.wild = Math.max(moves.wild, wild);
+  if (state.elapsedS - moves.sinceS < data.logs.movesEveryS) return;
+  logger.log('player.moves', {
+    wiggle: Number(moves.wiggle.toFixed(2)),
+    moving: Number(moves.moving.toFixed(3)),
+    // Which of the two would have swum on its own.
+    wiggleSwims: moves.wiggle >= data.wiggle.pace.start,
+    movingSwims: moves.moving >= data.activity.pace.start,
+    swim: Number(moves.swim.toFixed(2)),
+    wild: Number(moves.wild.toFixed(2)),
+    lane: state.lane,
+  });
+  moves = { sinceS: state.elapsedS, wiggle: 0, moving: 0, swim: 0, wild: 0 };
 }
 
 function frame(now: number): void {
@@ -152,19 +179,24 @@ function frame(now: number): void {
     lane: state.lane,
     speed: state.speedMps.toFixed(1),
     wiggle: (player?.wigglePerS ?? 0).toFixed(2),
+    moving: (player?.moving ?? 0).toFixed(2),
+    wild: state.wild.toFixed(2),
     ...player?.numbers,
   }));
 
   if (before.speedMps <= 0 && state.speedMps > 0) {
     swimStart = before;
     mostWiggle = 0;
+    mostMoving = 0;
   }
   mostWiggle = Math.max(mostWiggle, player?.wigglePerS ?? 0);
+  mostMoving = Math.max(mostMoving, player?.moving ?? 0);
   if (before.speedMps > 0 && state.speedMps <= 0) {
     logger.log('swim.done', {
       seconds: Number((state.elapsedS - swimStart.elapsedS).toFixed(1)),
       metres: Number((state.distanceM - swimStart.distanceM).toFixed(1)),
       mostWiggle: Number(mostWiggle.toFixed(2)),
+      mostMoving: Number(mostMoving.toFixed(3)),
     });
   }
   if (state.hearts < before.hearts) {
@@ -190,6 +222,7 @@ function frame(now: number): void {
   document.body.dataset['hearts'] = String(state.hearts);
   document.body.dataset['passed'] = String(state.passed);
   document.body.dataset['obstacle'] = state.obstacle.kind;
+  document.body.dataset['wild'] = state.wild.toFixed(2);
   document.body.dataset['player'] = playerStatus ?? 'keyboard';
   if (!ready) {
     ready = true;

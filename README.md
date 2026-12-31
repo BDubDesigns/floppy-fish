@@ -20,7 +20,7 @@ npm run dev        # then open the http://localhost address it prints
 ```
 
 **Turn the camera on**, stand back until it sees you from your head to your knees, and stand still on
-your middle spot. Then wiggle to swim, stand still to stop, and step left or right to change lanes. The box in the corner is what
+your middle spot. Then wiggle to swim, wiggle fast to go bananas, stand still to stop, and step left or right to change lanes. The box in the corner is what
 the camera sees, like a mirror, with you as a stick figure in it. Aim the camera until the four dots
 (shoulders and hips) are green and all three spots fit: that's where the pillows go. A red dot is one
 it can't see. The box is big until it has found your middle spot, then shrinks.
@@ -31,19 +31,23 @@ Rocks come one at a time, and between them a bobcat or a bear reaches in from th
 of three hearts. Step into another lane to get past: the bobcat blocks the lane beside it, the bear that
 one and the middle.
 
-**Play with the keyboard**: left and right arrows change lanes, Space swims.
+**Play with the keyboard**: left and right arrows change lanes, Space swims, and Shift with it goes bananas.
 
-The camera's pictures are read on the device by a pose model the game serves itself. They're never
+The camera's pictures are read on the device by a pose model the game serves itself. A few hundred grey
+squares of each are compared with the one before to see her move. They're never
 saved, logged, uploaded or shown: the stick figure is drawn from the model's points. The first `npm run dev` downloads that model (5.8 MB).
 
 ## Tune the feel
 
-Press `T` while she plays and watch `wiggle`. Then, with `npm run dev` running, change a number and
+Press `T` while she plays and watch `wiggle` and `moving`. Then, with `npm run dev` running, change a number and
 save; the page reloads.
 
-- Wiggling doesn't start the fish: lower `startPerS` in `src/data/wiggle.ts`. It swims when she's
-  only fidgeting: raise it.
-- Too hard to get to full speed: lower `fullPerS`.
+- Two numbers say how much she's moving, and whichever says more wins. `wiggle` comes from the skeleton's
+  hips, shoulders and arms. `moving` is the share of the picture inside her outline that's changing, so it
+  also sees bouncing and legs. Each has its `pace` in `src/data/wiggle.ts`.
+- Wiggling doesn't start the fish: lower `start` for the number that should have seen it. It swims when
+  she's only fidgeting: raise the one that's too high.
+- Too hard to get to full speed: lower `full`. Goes bananas too easily: raise `wild` and `wildest`.
 - Steps don't switch lanes: lower `stepTorsos` in `src/data/lanes.ts` (the pillows move closer
   together). Lanes switch while she wiggles: raise it.
 

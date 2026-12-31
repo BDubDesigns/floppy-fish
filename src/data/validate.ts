@@ -31,8 +31,23 @@ function checkConsistency(data: GameData, ctx: z.RefinementCtx): void {
   if (outerM > data.river.widthM / 2) {
     issue(['lanes', 'spacingM'], `The side lanes reach ${outerM} m out, past the river's edge`);
   }
-  if (data.wiggle.startPerS >= data.wiggle.fullPerS) {
-    issue(['wiggle', 'fullPerS'], 'Flat out must take more wiggling than starting does');
+  for (const meter of ['wiggle', 'activity'] as const) {
+    const { start, full, wild, wildest } = data[meter].pace;
+    if (!(start < full && full <= wild && wild < wildest)) {
+      issue(
+        [meter, 'pace'],
+        'Start, full, wild and wildest must each take more moving than the last',
+      );
+    }
+  }
+  if (data.swim.wildSpeedMps < data.swim.maxSpeedMps) {
+    issue(['swim', 'wildSpeedMps'], 'Going bananas would slow the fish down');
+  }
+  if (data.activity.light.noise >= data.activity.light.clear) {
+    issue(['activity', 'light'], 'A clear change must be bigger than the noise');
+  }
+  if (data.activity.gapS >= data.activity.staleS) {
+    issue(['activity', 'staleS'], 'Pictures would be too old before they could be compared');
   }
   const { obstacles, swim } = data;
   // A bonk has to throw the fish clear of what it hit, or it would be stuck in it.

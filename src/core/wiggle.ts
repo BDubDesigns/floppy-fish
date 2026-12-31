@@ -1,5 +1,6 @@
 import type { GameData } from '../data';
 import type { Body } from './body';
+import { effortFor, STILL, type Effort } from './pace';
 
 /** One part of her, moving along one line. */
 class Track {
@@ -93,13 +94,12 @@ export class WiggleMeter {
     this.#perS = most;
   }
 
-  /** How hard the fish swims now: 0 when she's still, up to 1. */
-  swim(nowS: number): number {
-    const { startPerS, fullPerS, gentlest, stillS } = this.#data;
+  /** What it does to the fish now. */
+  effort(nowS: number): Effort {
+    const { pace, gentlest, stillS } = this.#data;
     // The moment she stops, the fish does: it doesn't wait for the window to run out.
-    if (nowS - this.#movedS > stillS || this.#perS < startPerS) return 0;
-    const share = Math.min(1, (this.#perS - startPerS) / (fullPerS - startPerS));
-    return gentlest + (1 - gentlest) * share;
+    if (nowS - this.#movedS > stillS) return STILL;
+    return effortFor(this.#perS, pace, gentlest);
   }
 
   reset(): void {

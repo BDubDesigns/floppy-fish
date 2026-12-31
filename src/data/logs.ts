@@ -28,6 +28,8 @@ export const logsSchema = z.object({
     windowMs: positive,
     cornerPx: positive,
   }),
+  /** How often to note both movement numbers while the camera plays, to compare them later. */
+  movesEveryS: positive,
   /** qc-kit's RecorderRules: a frame-rate sample per screen at most every sampleS. */
   recorder: z.object({ sampleS: positive, minS: positive, slowMs: positive, pauseMs: positive }),
 });
@@ -42,5 +44,6 @@ export const logs = {
     windowMs: 4000,
     cornerPx: 56,
   },
+  movesEveryS: 2,
   recorder: { sampleS: 30, minS: 1, slowMs: 33, pauseMs: 1000 },
 } satisfies z.input<typeof logsSchema>;

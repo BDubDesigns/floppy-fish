@@ -38,4 +38,10 @@ describe('game data', () => {
     const weak = { ...rawGameData, obstacles: { ...obstacles, bounceMps: 1 } };
     expect(() => parseGameData(weak)).toThrow(/still in the rock/);
   });
+
+  it('refuses paces out of order', () => {
+    const { wiggle } = rawGameData;
+    const bad = { ...rawGameData, wiggle: { ...wiggle, pace: { ...wiggle.pace, wild: 0.5 } } };
+    expect(() => parseGameData(bad)).toThrow(/more moving than the last/);
+  });
 });

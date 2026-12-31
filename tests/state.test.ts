@@ -5,8 +5,8 @@ import { newGame, step, type Controls, type GameState } from '../src/core/state'
 import { loadGameData } from '../src/data';
 
 const data = loadGameData();
-const still: Controls = { swim: 0, lane: 0 };
-const swimming: Controls = { swim: 1, lane: 0 };
+const still: Controls = { swim: 0, wild: 0, lane: 0 };
+const swimming: Controls = { swim: 1, wild: 0, lane: 0 };
 
 /** Plays `seconds` at 60 frames a second with the same controls. */
 function play(state: GameState, controls: Controls, seconds: number): GameState {
@@ -23,7 +23,9 @@ describe('swimming', () => {
   it('speeds up to the top speed and no further', () => {
     const after = play(newGame(data), swimming, 5);
     expect(after.speedMps).toBe(data.swim.maxSpeedMps);
-    expect(play(newGame(data), { swim: 7, lane: 0 }, 5).speedMps).toBe(data.swim.maxSpeedMps);
+    expect(play(newGame(data), { swim: 7, wild: 0, lane: 0 }, 5).speedMps).toBe(
+      data.swim.maxSpeedMps,
+    );
   });
 
   it('glides to a full stop when she stops', () => {
@@ -38,12 +40,35 @@ describe('swimming', () => {
   });
 });
 
+describe('going bananas', () => {
+  const bananas: Controls = { swim: 1, wild: 1, lane: 0 };
+
+  it('goes faster while it lasts, then calms down', () => {
+    const wild = play(newGame(data), bananas, 3);
+    expect(wild.wild).toBe(1);
+    expect(wild.speedMps).toBe(data.swim.wildSpeedMps);
+    const calm = play(wild, swimming, data.swim.wildDownS + 0.5);
+    expect(calm.wild).toBe(0);
+    expect(calm.speedMps).toBe(data.swim.maxSpeedMps);
+  });
+
+  it('is over at a bonk', () => {
+    let now = newGame(data);
+    while (now.hearts === data.hearts.count) now = step(now, bananas, 1 / 60, data);
+    expect(now.wild).toBe(0);
+    expect(now.speedMps).toBeLessThan(0);
+  });
+});
+
 describe('changing lanes', () => {
   it('slides the fish over, even standing still', () => {
-    const after = play(newGame(data), { swim: 0, lane: 1 }, 1.5);
+    const after = play(newGame(data), { swim: 0, wild: 0, lane: 1 }, 1.5);
     expect(after.xM).toBeCloseTo(data.lanes.spacingM, 2);
     expect(after.distanceM).toBe(0);
-    expect(play(after, { swim: 0, lane: -1 }, 1.5).xM).toBeCloseTo(-data.lanes.spacingM, 2);
+    expect(play(after, { swim: 0, wild: 0, lane: -1 }, 1.5).xM).toBeCloseTo(
+      -data.lanes.spacingM,
+      2,
+    );
   });
 });
 
@@ -82,7 +107,7 @@ describe('the rock', () => {
   });
 
   it('is passed in the next lane, and the next obstacle comes on her side', () => {
-    const past = play(facingRock(), { swim: 1, lane: 1 }, 4);
+    const past = play(facingRock(), { swim: 1, wild: 0, lane: 1 }, 4);
     expect(past.hearts).toBe(data.hearts.count);
     expect(past.passed).toBe(1);
     expect(past.obstacle.kind).toBe(data.obstacles.course[1]);
@@ -111,7 +136,7 @@ describe.each([
     const distanceM = 100 - bonkZone(obstacle, data).alongM - 0.5;
     const xM = lane * data.lanes.spacingM;
     const start = { ...newGame(data), obstacle, distanceM, lane, xM };
-    return play(start, { swim: 1, lane, ...controls }, 0.9);
+    return play(start, { swim: 1, wild: 0, lane, ...controls }, 0.9);
   };
 
   it.each([1, -1] as const)('blocks only the lanes it reaches from bank %i', (bank) => {
@@ -123,7 +148,7 @@ describe.each([
   });
 
   it('never touches a fish that waits in front of it', () => {
-    const after = play(meet(1, 1, { swim: 0 }), { swim: 0, lane: 1 }, 60);
+    const after = play(meet(1, 1, { swim: 0 }), { swim: 0, wild: 0, lane: 1 }, 60);
     expect(after.hearts).toBe(data.hearts.count);
     expect(after.obstacle.atM).toBe(100);
   });

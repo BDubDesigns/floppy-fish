@@ -33,9 +33,9 @@ export const logsSchema = z.object({
 });
 
 export const logs = {
-  dbName: 'game-starter-logs',
+  dbName: 'floppy-fish-logs',
   keepEvents: 50_000,
-  filePrefix: 'game-starter-log',
+  filePrefix: 'floppy-fish-log',
   upload: { maxBytes: 2 * 1024 * 1024, keepDays: 90, codeLength: 4, branchChars: 40 },
   gesture: {
     pattern: ['top-left', 'top-left', 'top-right', 'top-right', 'top-left'],

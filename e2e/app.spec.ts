@@ -1,9 +1,8 @@
-import { devices, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-test.describe("at the phone's own resolution", () => {
-  // Every other test draws at 1x (playwright.config.ts) to keep CI's software drawing quick; keep
-  // this one drawing what a phone does.
-  test.use({ deviceScaleFactor: devices['Pixel 7'].deviceScaleFactor });
+test.describe('on a sharp laptop screen', () => {
+  // Every other test draws at 1x (playwright.config.ts) to keep CI's software drawing quick.
+  test.use({ deviceScaleFactor: 2 });
 
   test('loads and draws its first frame with no console errors', async ({ page }) => {
     const errors: string[] = [];

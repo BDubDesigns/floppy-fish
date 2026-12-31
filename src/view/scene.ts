@@ -1,48 +1,56 @@
 import * as THREE from 'three';
 import type { GameState } from '../core/state';
 import type { GameData } from '../data';
+import { FishView } from './fish';
+import { Scenery } from './scenery';
+import { Water } from './water';
 
-/** The three.js view: draws the game state, never changes it. */
-export class DemoView {
+/** The three.js view: draws the game state, never changes it. The fish stays; the river moves. */
+export class RiverView {
   readonly #renderer: THREE.WebGLRenderer;
   readonly #scene = new THREE.Scene();
   readonly #camera: THREE.PerspectiveCamera;
-  readonly #cube: THREE.Mesh;
+  readonly #scenery: Scenery;
+  readonly #water: Water;
+  readonly #fish: FishView;
   readonly #host: HTMLElement;
   readonly #data: GameData;
 
   constructor(host: HTMLElement, data: GameData) {
     this.#host = host;
     this.#data = data;
+    const { river, camera } = data;
     this.#renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.#renderer.setClearColor(data.scene.background);
     host.appendChild(this.#renderer.domElement);
 
-    this.#camera = new THREE.PerspectiveCamera(data.scene.cameraFovDeg, 1, 0.1, 100);
-    this.#camera.position.set(0, data.cube.size * 0.6, data.scene.cameraDistance);
-    this.#camera.lookAt(0, 0, 0);
+    // The river fades into the sky, so things appear as she gets closer.
+    this.#scene.background = new THREE.Color(river.colours.sky);
+    this.#scene.fog = new THREE.Fog(river.colours.sky, river.aheadM * 0.25, river.aheadM * 0.95);
 
-    // Sized from the data's edge length: what you see is what the rules use.
-    const { size } = data.cube;
-    this.#cube = new THREE.Mesh(
-      new THREE.BoxGeometry(size, size, size),
-      new THREE.MeshStandardMaterial({ color: data.cube.colour }),
-    );
-    this.#scene.add(this.#cube);
+    this.#camera = new THREE.PerspectiveCamera(camera.fovDeg, 1, camera.nearM, river.aheadM * 1.5);
+    this.#camera.position.set(0, camera.upM, camera.backM);
+    this.#camera.lookAt(0, 0, -camera.lookAheadM);
 
-    this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 1.2));
-    const sun = new THREE.DirectionalLight(0xffffff, 2);
-    sun.position.set(2, 4, 3);
+    this.#scenery = new Scenery(river);
+    this.#water = new Water(river);
+    this.#fish = new FishView(data.fish);
+    this.#scene.add(this.#scenery.object, this.#water.object, this.#fish.object);
+
+    this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa99, 2));
+    const sun = new THREE.DirectionalLight(0xfff4d6, 2);
+    sun.position.set(-3, 6, 2);
     this.#scene.add(sun);
 
     this.resize();
   }
 
-  /** Fits the canvas to its host, with the pixel ratio capped for cheap phones. */
+  /** Fits the canvas to its host, with the pixel ratio capped for weak graphics. */
   resize(): void {
     const width = Math.max(1, this.#host.clientWidth);
     const height = Math.max(1, this.#host.clientHeight);
-    this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.#data.scene.maxPixelRatio));
+    this.#renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, this.#data.camera.maxPixelRatio),
+    );
     this.#renderer.setSize(width, height, false);
     this.#camera.aspect = width / height;
     this.#camera.updateProjectionMatrix();
@@ -53,8 +61,10 @@ export class DemoView {
     return this.#renderer.getPixelRatio();
   }
 
-  render(state: GameState): void {
-    this.#cube.rotation.set(state.angle * 0.5, state.angle, 0);
+  render(state: GameState, dtS: number): void {
+    this.#scenery.render(state.distanceM);
+    this.#water.render(state.distanceM, state.elapsedS);
+    this.#fish.render(state.speedMps / this.#data.swim.maxSpeedMps, dtS);
     this.#renderer.render(this.#scene, this.#camera);
   }
 }

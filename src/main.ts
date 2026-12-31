@@ -4,7 +4,8 @@ import { startLogger } from '@qcfailed/kit/logs/browser';
 import { FrameRecorder } from '@qcfailed/kit/perf';
 import { newGame, step } from './core/state';
 import { loadGameData } from './data';
-import { DemoView } from './view/scene';
+import { Keyboard } from './input/keyboard';
+import { RiverView } from './view/scene';
 
 // Bad data throws here, at startup, with every problem listed.
 const data = loadGameData();
@@ -15,7 +16,7 @@ if (!host) throw new Error('Missing #app');
 // grown-ups' menu (a pattern of corner taps, data.logs.gesture; never a button). Log what you'd
 // want to read after a playtest you didn't watch: logger.log('area.what', { …plain values }).
 const build = buildLabel(import.meta.env.VITE_BRANCH, import.meta.env.VITE_COMMIT);
-const screen = 'demo';
+const screen = 'river';
 const logger = await startLogger({
   dbName: data.logs.dbName,
   keepEvents: data.logs.keepEvents,
@@ -36,8 +37,9 @@ mountDebugMenu({
   },
 });
 
-const view = new DemoView(host, data);
-let state = newGame('demo');
+const view = new RiverView(host, data);
+const keyboard = new Keyboard(window);
+let state = newGame();
 let last = performance.now();
 let ready = false;
 
@@ -47,11 +49,19 @@ window.addEventListener('resize', () => {
 
 function frame(now: number): void {
   const frameMs = now - last;
-  state = step(state, frameMs / 1000, data);
   last = now;
-  view.render(state);
+  const before = state;
+  state = step(state, keyboard.read(), frameMs / 1000, data);
+  view.render(state, state.elapsedS - before.elapsedS);
   recorder.frame(frameMs, screen, view.pixelRatio);
-  // Test hook: set once the first frame is drawn (e2e/app.spec.ts waits for it).
+
+  if (before.speedMps === 0 && state.speedMps > 0) logger.log('swim.start');
+  if (before.speedMps > 0 && state.speedMps === 0) {
+    logger.log('swim.stop', { distanceM: Math.round(state.distanceM) });
+  }
+
+  // Test hooks (e2e): where the fish is, and that the first frame is drawn.
+  document.body.dataset['distance'] = state.distanceM.toFixed(2);
   if (!ready) {
     ready = true;
     document.body.dataset['view'] = 'ready';

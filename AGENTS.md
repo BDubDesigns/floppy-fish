@@ -3,21 +3,15 @@
 Guide for any coding agent (or person) working on this repo. Keep it short: how we work and the
 rules the code follows. Design, decisions, history and progress live in **Notion**, not here.
 
-<!-- TODO (new game): replace every <placeholder> link below with the game's Notion pages. -->
-
 ## Start here
 
+- **Brandon's project rules win over this file.** Above all: nothing merges until he says so in the
+  thread, "simple changes" below included, and **camera video stays on the device: never save, log,
+  upload or commit it.** That covers frames, screenshots of a person and test clips.
 - **Notion is the source of truth for design and status.** Read these before changing behaviour:
-  - [Progress & Current State](notion-url): what's built, what's next, open questions. Its
-    "Start here" section at the top is the current state and the build queue; keep it current
-    whenever status changes
-  - [<Game name> (working title)](notion-url): the design pages (core loop, mechanics, Idea
-    Inbox, Open Questions)
-  - [Build Plan](notion-url): milestones and their "done when" checks, plus a page per milestone
-    with every change and its reason
-  - [Owner's checklist](notion-url): everything waiting on the owner (playtests, PRs to try,
-    design calls). They tick items and note answers under them; read it at the start of a
-    session, add new asks there, and move answered ones to its archive
+  - [Floppy Fish](https://app.notion.com/p/4472a9ef9db2817daadcd17a1a09b662) (under QC Failed): the
+    design, the open questions and, for now, the status. Notes marked there as Claude's suggestions
+    are not decided
   - **Action items** (Notion, My schedule): Brandon's one to-do list, nagged hourly until each item
     is done: builds to play, PRs to try or merge, decisions, and jobs outside the code. See "What
     waits on Brandon" below
@@ -68,10 +62,10 @@ rules the code follows. Design, decisions, history and progress live in **Notion
   test that has actually flaked. _Why (Unicorn Ranch, Dec 10): a wedding staging fix was pushed
   early but reached Brandon about an hour later, after four local runs queued one behind another
   that CI's machines were already doing._
-- **The owner tests on their phone through deployed URLs**, on Cloudflare Pages:
-  `https://<branch>.<project>.pages.dev`; `main` is production. CI's `deploy` job uploads them once
-  every check has passed, for pull requests and `main` only, so open the PR (a draft is fine) to get
-  a preview. Its link is in the PR's comment. Check the preview yourself before handing it over.
+- **Brandon tests this game on a laptop first**, with its camera; TV and a tablet mode come later.
+  Previews are deployed URLs on Cloudflare Pages:
+  `https://<branch>.floppy-fish.pages.dev`; `main` is production. Cloudflare builds every pushed
+  branch itself and comments the link on the PR. Check the preview yourself before handing it over.
 - **Keep Notion up to date as you go**, in the same session as the change: what changed and an
   italic _Why_, on the milestone page; update Progress & Current State when status changes; raw
   ideas go to the Idea Inbox, unresolved questions to Open Questions.
@@ -161,7 +155,7 @@ npm run lint           # eslint (type-aware, strict)
 npm run format:check   # prettier (npm run format to fix)
 npm test               # vitest unit tests
 npm run build          # production build into dist/
-npm run test:e2e       # playwright on a phone viewport (builds and serves dist/)
+npm run test:e2e       # playwright on a laptop viewport (builds and serves dist/)
 ```
 
 `.npmrc` sets `allow-git=root`: npm 12 refuses git dependencies otherwise, and `@qcfailed/kit`
@@ -196,19 +190,10 @@ the started minute, so first cut the machine count (`max` in `ci.yml`) and skip 
 that the pull request already passed on the same files; keep `record-timings` running, since the
 next run's split comes from it.
 
-**CI deploys, not Cloudflare.** After `check` and `e2e-passed`, the `deploy` job uploads `check`'s
-build with Wrangler, so Cloudflare runs no builds (its free plan has 500 a month). It's off until
-the owner sets the `CLOUDFLARE_PAGES_PROJECT` variable and the two `CLOUDFLARE_*` secrets (README,
-step 3); an agent never makes, asks for or handles the token. Two rules keep the token safe:
-
-- Never switch the workflow to `pull_request_target`, which would hand a stranger's pull request the
-  secrets. On `pull_request`, GitHub gives a fork none.
-- Keep the token in the upload step's own `env`, never the job's, so `npm ci` can't read it.
-
-A pull request is built merged with `main`, so its preview shows what merging gives you. Waiting for
-the e2e tests makes a preview a few minutes slower than Cloudflare's own builds were; if that ever
-slows feel fixes down, let pull requests deploy after `check` alone and keep the full wait for
-`main`.
+**Cloudflare deploys, not CI.** The Pages project is connected to the repo, so every push to a branch
+is a build (`npm run build`, `dist`) out of the account's 500 a month: group small commits before
+pushing. CI's `deploy` job stays off: never set the `CLOUDFLARE_PAGES_PROJECT` variable, or
+everything deploys twice.
 
 **One browser-test run at a time per machine.** Several agents or worktrees often share one laptop,
 and two Playwright runs at once each build the game and launch a GPU browser, which starves both
@@ -250,6 +235,7 @@ Flakes often hide real bugs a slow phone hits too, such as frame hitches or an u
 src/
   data/       single source of truth (schema.ts + validate.ts + one file per area)
   core/       rules and game state, seeded RNG; no rendering
+  input/      what she's asking for: the keyboard (and the camera)
   view/       three.js: draws the state
   main.ts     loads the data, runs the frame loop
 functions/    Cloudflare Pages Functions (api/logs.ts takes the playtest logs)

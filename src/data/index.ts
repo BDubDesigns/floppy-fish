@@ -1,13 +1,14 @@
 // Single source of truth: every number, item, timing and piece of feel tuning lives in src/data.
 // Code reads these; it never repeats them.
 
-import { fish, swim, timing } from './fish';
+import { fish, splash, swim, timing } from './fish';
 import { lanes } from './lanes';
 import { logs } from './logs';
 import { camera, river } from './river';
 import type { GameData, GameDataInput } from './schema';
 import { tracking } from './tracking';
 import { parseGameData } from './validate';
+import { wiggle } from './wiggle';
 import { words } from './words';
 
 export * from './schema';
@@ -17,9 +18,11 @@ export const rawGameData: GameDataInput = {
   river,
   camera,
   fish,
+  splash,
   swim,
   lanes,
   tracking,
+  wiggle,
   words,
   timing,
   logs,

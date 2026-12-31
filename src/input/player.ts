@@ -1,4 +1,5 @@
 import { readBody } from '../core/body';
+import { WiggleMeter } from '../core/wiggle';
 import { LaneFinder, type Lane, type SpotStatus, type Spots } from '../core/lanes';
 import type { GameData } from '../data';
 import { startCamera, stopCamera } from '../tracking/camera';
@@ -13,6 +14,7 @@ export class CameraPlayer {
   readonly #video: HTMLVideoElement;
   readonly #source: PoseSource;
   readonly #lanes: LaneFinder;
+  readonly #wiggle: WiggleMeter;
   #status: PlayerStatus = 'loading';
 
   private constructor(data: GameData, video: HTMLVideoElement) {
@@ -20,6 +22,7 @@ export class CameraPlayer {
     this.#video = video;
     this.#source = new PoseSource(video, data.tracking.model);
     this.#lanes = new LaneFinder(data);
+    this.#wiggle = new WiggleMeter(data.wiggle);
   }
 
   /** Turns the camera on (only ever from a button) and starts loading the model. */
@@ -35,6 +38,16 @@ export class CameraPlayer {
 
   get lane(): Lane {
     return this.#lanes.lane;
+  }
+
+  /** How hard her wiggle swims at this moment, 0 to 1. */
+  swim(nowMs: number): number {
+    return this.#status === 'ready' ? this.#wiggle.swim(nowMs / 1000) : 0;
+  }
+
+  /** How much she's wiggling, in the units of data.wiggle. */
+  get wigglePerS(): number {
+    return this.#wiggle.perS;
   }
 
   get spots(): Spots | null {
@@ -56,7 +69,11 @@ export class CameraPlayer {
   update(nowMs: number): void {
     const frame = this.#source.look(nowMs);
     if (frame) {
-      this.#lanes.update(readBody(frame, this.#data.tracking.seen), frame.timeMs / 1000);
+      const body = readBody(frame, this.#data.tracking.seen);
+      this.#lanes.update(body, frame.timeMs / 1000);
+      // Finding her middle spot comes first; walking up to it is no wiggle.
+      if (this.#lanes.status !== 'ready') this.#wiggle.reset();
+      else if (body) this.#wiggle.update(body, this.#lanes.torso ?? body.torso);
     }
     if (this.#source.state !== 'running') this.#status = this.#source.state;
     else if (this.#source.ageMs(nowMs) > this.#data.tracking.seen.frozenMs) this.#status = 'frozen';

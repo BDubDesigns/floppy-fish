@@ -45,6 +45,9 @@ const keyboard = new Keyboard(window);
 let player: CameraPlayer | null = null;
 let playerStatus: PlayerStatus | null = null;
 let state = newGame();
+/** The swim going on, for the log: where it started and the biggest wiggle in it. */
+let swimStart = state;
+let mostWiggle = 0;
 let last = performance.now();
 let ready = false;
 
@@ -112,7 +115,8 @@ function readControls(now: number): Controls {
   ui.drawSpots(player.spots, player.lane);
   // Whenever it can't read her, the fish waits where it is.
   if (status !== 'ready') return { swim: 0, lane: state.lane };
-  return { swim: keys.swim, lane: player.lane };
+  // Space still helps, for a grown-up testing the lanes alone.
+  return { swim: Math.max(player.swim(now), keys.swim), lane: player.lane };
 }
 
 function frame(now: number): void {
@@ -126,12 +130,21 @@ function frame(now: number): void {
     status: playerStatus ?? 'keyboard',
     lane: state.lane,
     speed: state.speedMps.toFixed(1),
+    wiggle: (player?.wigglePerS ?? 0).toFixed(2),
     ...player?.numbers,
   }));
 
-  if (before.speedMps === 0 && state.speedMps > 0) logger.log('swim.start');
+  if (before.speedMps === 0 && state.speedMps > 0) {
+    swimStart = before;
+    mostWiggle = 0;
+  }
+  mostWiggle = Math.max(mostWiggle, player?.wigglePerS ?? 0);
   if (before.speedMps > 0 && state.speedMps === 0) {
-    logger.log('swim.stop', { distanceM: Math.round(state.distanceM) });
+    logger.log('swim.done', {
+      seconds: Number((state.elapsedS - swimStart.elapsedS).toFixed(1)),
+      metres: Number((state.distanceM - swimStart.distanceM).toFixed(1)),
+      mostWiggle: Number(mostWiggle.toFixed(2)),
+    });
   }
   if (before.lane !== state.lane) logger.log('lane.change', { from: before.lane, to: state.lane });
 

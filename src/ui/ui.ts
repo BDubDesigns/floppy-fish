@@ -34,6 +34,7 @@ export class Ui {
 
     this.#card = make('section', root, 'card');
     make('h1', this.#card, '', words.title);
+    make('p', this.#card, '', words.how);
     make('p', this.#card, '', words.intro);
     this.#problem = make('p', this.#card, 'problem');
     this.#problem.setAttribute('role', 'alert');

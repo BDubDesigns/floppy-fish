@@ -20,7 +20,7 @@ npm run dev        # then open the http://localhost address it prints
 ```
 
 **Turn the camera on**, stand back until it sees you from your head to your knees, and stand still on
-your middle spot. Then step left or right to change lanes. The map in the corner shows your three
+your middle spot. Then wiggle to swim, stand still to stop, and step left or right to change lanes. The map in the corner shows your three
 spots: that's where the pillows go. `C` finds the middle spot again and `T` shows the live tracking
 numbers.
 
@@ -28,6 +28,17 @@ numbers.
 
 The camera's pictures are read on the device by a pose model the game serves itself. They're never
 saved, logged, uploaded or shown. The first `npm run dev` downloads that model (5.8 MB).
+
+## Tune the feel
+
+Press `T` while she plays and watch `wiggle`. Then, with `npm run dev` running, change a number and
+save; the page reloads.
+
+- Wiggling doesn't start the fish: lower `startPerS` in `src/data/wiggle.ts`. It swims when she's
+  only fidgeting: raise it.
+- Too hard to get to full speed: lower `fullPerS`.
+- Steps don't switch lanes: lower `stepTorsos` in `src/data/lanes.ts` (the pillows move closer
+  together). Lanes switch while she wiggles: raise it.
 
 ## Where things are
 

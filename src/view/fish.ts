@@ -21,6 +21,13 @@ export class FishView {
     const { lengthM, heightM, thicknessM, colours } = data;
     const paint = (color: number): THREE.Material =>
       new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+    // Fins are flat: some light of their own, or the side facing the water turns black.
+    const finPaint = new THREE.MeshLambertMaterial({
+      color: colours.fin,
+      emissive: colours.fin,
+      emissiveIntensity: 0.45,
+      side: THREE.DoubleSide,
+    });
     const ball = new THREE.SphereGeometry(0.5, 20, 14);
 
     const body = new THREE.Mesh(ball, paint(colours.body));
@@ -30,45 +37,36 @@ export class FishView {
     belly.scale.set(heightM * 0.55, thicknessM * 0.94, lengthM * 0.8);
     belly.position.x = heightM * 0.24;
 
-    const flat = (points: [number, number][], colour: number): THREE.Mesh => {
+    const flat = (points: [number, number][]): THREE.Mesh => {
       const shape = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z)));
-      return new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), paint(colour));
+      return new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), finPaint);
     };
     const h = heightM;
     const l = lengthM;
     // The tail hangs off the back of the body and swings from there.
     this.#tail.position.z = l * 0.44;
     this.#tail.add(
-      flat(
-        [
-          [0, -0.08 * l],
-          [-0.55 * h, 0.4 * l],
-          [0, 0.26 * l],
-          [0.55 * h, 0.4 * l],
-        ],
-        colours.fin,
-      ),
+      flat([
+        [0, -0.08 * l],
+        [-0.55 * h, 0.4 * l],
+        [0, 0.26 * l],
+        [0.55 * h, 0.4 * l],
+      ]),
     );
-    const back = flat(
-      [
-        [-0.4 * h, -0.2 * l],
-        [-0.85 * h, 0.14 * l],
-        [-0.36 * h, 0.22 * l],
-      ],
-      colours.fin,
-    );
+    const back = flat([
+      [-0.4 * h, -0.2 * l],
+      [-0.85 * h, 0.14 * l],
+      [-0.36 * h, 0.22 * l],
+    ]);
     // The side fin on top waves at her as it flaps.
-    this.#fin.position.set(h * 0.08, thicknessM * 0.46, -l * 0.02);
+    this.#fin.position.set(h * 0.08, thicknessM * 0.46, l * 0.1);
     this.#fin.add(
-      flat(
-        [
-          [-0.1 * h, 0],
-          [-0.2 * h, 0.27 * l],
-          [0.22 * h, 0.27 * l],
-          [0.1 * h, 0],
-        ],
-        colours.fin,
-      ),
+      flat([
+        [-0.1 * h, 0],
+        [-0.2 * h, 0.27 * l],
+        [0.22 * h, 0.27 * l],
+        [0.1 * h, 0],
+      ]),
     );
 
     const eye = new THREE.Mesh(ball, paint(colours.eye));
@@ -95,7 +93,7 @@ export class FishView {
     this.#body.rotation.x = swing * mix('bodyDeg') * RAD;
     this.#body.rotation.z = Math.cos(this.#phase) * mix('rollDeg') * RAD;
     this.#tail.rotation.x = Math.sin(this.#phase - 1) * mix('tailDeg') * RAD;
-    this.#fin.rotation.x = -Math.abs(swing) * mix('tailDeg') * RAD;
+    this.#fin.rotation.x = -Math.abs(swing) * mix('bodyDeg') * RAD;
     this.#body.position.y = this.#data.floatM + Math.abs(swing) * mix('hopM');
   }
 }

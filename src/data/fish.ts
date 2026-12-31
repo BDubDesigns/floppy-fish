@@ -21,6 +21,17 @@ export const swim = {
   slowDownMps2: 6,
 } satisfies GameDataInput['swim'];
 
+/** Water flying off the fish while it flops. */
+export const splash = {
+  drops: 60,
+  perS: 45,
+  upMps: 3.2,
+  outMps: 1.4,
+  gravityMps2: 9,
+  sizeM: 0.055,
+  colour: 0xe6f8ff,
+} satisfies GameDataInput['splash'];
+
 export const timing = {
   maxStepS: 0.1,
 } satisfies GameDataInput['timing'];

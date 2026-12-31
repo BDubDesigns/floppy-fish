@@ -4,6 +4,7 @@ import type { GameDataInput } from './schema';
 export const words = {
   title: 'Floppy Fish',
   intro: 'Stand back so the camera sees you from your head to your knees.',
+  how: 'Wiggle to swim. Stand still to stop. Step sideways to change lanes.',
   privacy: 'The camera video stays on this device. It is never saved or sent.',
   camera: 'Turn the camera on',
   keyboard: 'Play with the keyboard',

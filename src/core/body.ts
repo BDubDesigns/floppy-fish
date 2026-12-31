@@ -10,8 +10,13 @@ export interface Body {
   aspect: number;
   hipsX: number;
   shouldersX: number;
+  /** Down the picture, like the model's own points. */
+  shouldersY: number;
   /** Shoulders to hips: the ruler everything else is measured with. */
   torso: number;
+  /** Null when a hand is out of the picture or hidden, which is fine. */
+  leftWrist: { x: number; y: number } | null;
+  rightWrist: { x: number; y: number } | null;
 }
 
 /** Reads her body, or null unless both shoulders and both hips are clearly in the picture. */
@@ -33,8 +38,21 @@ export function readBody(frame: PoseFrame, seen: GameData['tracking']['seen']): 
   const across = (a: Landmark, b: Landmark): number => (1 - (a.x + b.x) / 2) * frame.aspect;
   const hipsX = across(leftHip, rightHip);
   const shouldersX = across(leftShoulder, rightShoulder);
-  const down = (leftHip.y + rightHip.y - leftShoulder.y - rightShoulder.y) / 2;
-  const torso = Math.hypot(hipsX - shouldersX, down);
+  const shouldersY = (leftShoulder.y + rightShoulder.y) / 2;
+  const torso = Math.hypot(hipsX - shouldersX, (leftHip.y + rightHip.y) / 2 - shouldersY);
   if (torso <= 0) return null;
-  return { tS: frame.timeMs / 1000, aspect: frame.aspect, hipsX, shouldersX, torso };
+  const wrist = (index: number): Body['leftWrist'] => {
+    const point = clear(index);
+    return point && { x: across(point, point), y: point.y };
+  };
+  return {
+    tS: frame.timeMs / 1000,
+    aspect: frame.aspect,
+    hipsX,
+    shouldersX,
+    shouldersY,
+    torso,
+    leftWrist: wrist(POINT.leftWrist),
+    rightWrist: wrist(POINT.rightWrist),
+  };
 }

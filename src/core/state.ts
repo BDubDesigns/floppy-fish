@@ -9,6 +9,8 @@ export interface Controls {
   /** How bananas the fish goes: 0 to 1. */
   wild: number;
   lane: Lane;
+  /** True for the one frame she jumps. */
+  jump: boolean;
 }
 
 /** The whole game state: plain data, no rendering, so it's easy to test and replay. */
@@ -23,6 +25,11 @@ export interface GameState {
   lane: Lane;
   /** Where the fish is across the river: 0 is the middle, more is right. */
   xM: number;
+  /** Jumping: how long until it's back in the water (s), and how fast it flies over a log. */
+  airS: number;
+  leapMps: number;
+  /** Held up at a log, about to bonk, for this long (s). */
+  heldS: number;
   /** The one thing in the way now. */
   obstacle: Obstacle;
   /** Obstacles left behind so far. */
@@ -43,6 +50,9 @@ export function newGame(data: GameData): GameState {
     wild: 0,
     lane: 0,
     xM: 0,
+    airS: 0,
+    leapMps: 0,
+    heldS: 0,
     obstacle: nextObstacle(0, 0, data.obstacles.firstAheadM, data),
     passed: 0,
     hearts: data.hearts.count,
@@ -62,6 +72,20 @@ function touches(state: GameState, data: GameData): boolean {
   const { alongM, fromX, toX } = bonkZone(state.obstacle, data);
   const aheadM = state.obstacle.atM - state.distanceM;
   return aheadM > 0 && aheadM < alongM && state.xM > fromX && state.xM < toX;
+}
+
+/** How fast a jump from here has to fly to land past the log, or 0 if there's none near enough. */
+function overLogMps(state: GameState, data: GameData): number {
+  const aheadM = state.obstacle.atM - state.distanceM;
+  if (state.obstacle.kind !== 'log' || aheadM <= 0 || aheadM > data.jump.reachM) return 0;
+  const { alongM } = bonkZone(state.obstacle, data);
+  return Math.max(state.speedMps, (aheadM + alongM) / data.jump.airS);
+}
+
+/** How high the fish is above the water in its jump. */
+export function jumpHeightM(state: GameState, data: GameData): number {
+  const share = state.airS / data.jump.airS;
+  return 4 * share * (1 - share) * data.jump.highM;
 }
 
 /**
@@ -85,6 +109,17 @@ export function step(state: GameState, controls: Controls, dtS: number, data: Ga
   const wanted = washing ? -data.hearts.washMps : Math.min(Math.max(controls.swim, 0), 1) * topMps;
   const rate = wanted > state.speedMps ? speedUpMps2 : slowDownMps2;
   next.speedMps = approach(state.speedMps, wanted, rate * dt);
+
+  if (controls.jump && state.airS === 0 && !washing) {
+    next.airS = data.jump.airS;
+    next.leapMps = overLogMps(state, data);
+  } else {
+    next.airS = Math.max(0, state.airS - dt);
+  }
+  if (next.airS === 0) next.leapMps = 0;
+  if (next.leapMps > 0) next.speedMps = next.leapMps;
+  // Landing from a leap, it swims on no faster than it could have.
+  else if (state.leapMps > 0) next.speedMps = Math.min(next.speedMps, topMps);
   next.distanceM = state.distanceM + next.speedMps * dt;
 
   next.safeS = Math.max(0, state.safeS - dt);
@@ -92,9 +127,20 @@ export function step(state: GameState, controls: Controls, dtS: number, data: Ga
   if (washing && next.washS === 0) next.hearts = data.hearts.count;
 
   // Obstacles are solid, hearts or no hearts. On its way back out, the fish has already bounced.
-  if (next.speedMps >= 0 && touches(next, data)) {
+  const inTheWay = touches(next, data) && !(next.obstacle.kind === 'log' && next.airS > 0);
+  // The camera sees her a beat late, so a log holds the fish a moment before it's a bonk. If she
+  // has stopped swimming, it just waits there.
+  const atLog = inTheWay && next.obstacle.kind === 'log';
+  next.heldS = atLog && controls.swim > 0 ? state.heldS + dt : 0;
+  if (atLog && next.speedMps >= 0 && next.heldS <= data.jump.lateS) {
+    next.speedMps = 0;
+    next.distanceM = state.distanceM;
+  } else if (next.speedMps >= 0 && inTheWay) {
     next.speedMps = -data.obstacles.bounceMps;
     next.wild = 0;
+    next.airS = 0;
+    next.leapMps = 0;
+    next.heldS = 0;
     if (next.safeS === 0) {
       next.hearts = Math.max(0, next.hearts - 1);
       next.safeS = data.hearts.safeS;

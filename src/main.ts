@@ -3,7 +3,7 @@ import { buildLabel } from '@qcfailed/kit/logs';
 import { startLogger } from '@qcfailed/kit/logs/browser';
 import { FrameRecorder } from '@qcfailed/kit/perf';
 import { most, STILL, type Effort } from './core/pace';
-import { newGame, step, type Controls } from './core/state';
+import { newGame, step, type Controls, type GameState } from './core/state';
 import { loadGameData } from './data';
 import { Keyboard } from './input/keyboard';
 import { CameraPlayer, type PlayerStatus } from './input/player';
@@ -51,20 +51,24 @@ let swimStart = state;
 let mostWiggle = 0;
 let mostMoving = 0;
 /** The most of each movement number since they were last logged. */
-let moves = { sinceS: 0, wiggle: 0, moving: 0, swim: 0, wild: 0 };
+let moves = { sinceS: 0, wiggle: 0, moving: 0, rise: 0, swim: 0, wild: 0 };
 let last = performance.now();
 let ready = false;
 
 function startRiver(withCamera: boolean): void {
   screen = 'river';
   state = newGame(data);
-  moves = { sinceS: 0, wiggle: 0, moving: 0, swim: 0, wild: 0 };
+  moves = { sinceS: 0, wiggle: 0, moving: 0, rise: 0, swim: 0, wild: 0 };
   ui.hideStart();
+  said = '';
   logger.log('river.start', { withCamera });
 }
 
 /** The box with what the camera sees: on until V turns it off. */
 let showCameraView = true;
+
+/** The line of help showing now. */
+let said = '';
 
 let starting = false;
 async function startCameraPlayer(): Promise<void> {
@@ -81,6 +85,7 @@ async function startCameraPlayer(): Promise<void> {
     logger.log('camera.failed', { problem });
     screen = 'start';
     ui.say('');
+    said = '';
     ui.cameraView.show('hidden');
     ui.showStart(data.words.cameraProblem[problem]);
   } finally {
@@ -109,17 +114,21 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyC') player?.forgetSpot();
 });
 
-/** The one line of help: the camera's troubles, or that she's washing back. */
-function sayWhatsUp(washing: boolean): void {
+/** The one line of help: the camera's troubles, that she's washing back, or a log to jump. */
+function sayWhatsUp({ washS, airS, obstacle, distanceM }: GameState): void {
   const trouble = playerStatus ? data.words.status[playerStatus] : '';
   const again = playerStatus === 'failed' || playerStatus === 'frozen';
-  ui.say(trouble || (washing ? data.words.washed : ''), again);
+  const aheadM = obstacle.atM - distanceM;
+  const log = obstacle.kind === 'log' && airS === 0 && aheadM > 0 && aheadM < data.jump.sayM;
+  const line = trouble || (washS > 0 ? data.words.washed : log ? data.words.log : '');
+  if (line !== said) ui.say(line, again);
+  said = line;
 }
 
 /** What she's asking for: her body if the camera is on, else the keys. */
 function readControls(now: number): Controls {
   const keys = keyboard.read();
-  if (screen === 'start') return { ...STILL, lane: state.lane };
+  if (screen === 'start') return { ...STILL, lane: state.lane, jump: false };
   if (!player) return keys;
   player.update(now);
   const { status } = player;
@@ -127,7 +136,6 @@ function readControls(now: number): Controls {
     playerStatus = status;
     // Only numbers about the tracking: nothing of the picture ever goes in the log.
     logger.log('player.status', { status, ...player.numbers });
-    sayWhatsUp(false);
   }
   if (!showCameraView) ui.cameraView.show('hidden');
   else {
@@ -135,23 +143,36 @@ function readControls(now: number): Controls {
     ui.cameraView.draw(player.frame, player.spots, player.lane);
   }
   // Whenever it can't read her, the fish waits where it is.
-  if (status !== 'ready') return { ...STILL, lane: state.lane };
+  if (status !== 'ready') return { ...STILL, lane: state.lane, jump: false };
   // Space still helps, for a grown-up testing the lanes alone.
   const effort = player.effort(now);
   noteMoves(player, effort);
-  return { ...most(effort, keys), lane: player.lane };
+  const jumped = player.takeJump();
+  if (jumped) {
+    const aheadM = Number((state.obstacle.atM - state.distanceM).toFixed(1));
+    logger.log('player.jump', {
+      rise: Number(player.rise.toFixed(2)),
+      wiggle: Number(player.wigglePerS.toFixed(2)),
+      moving: Number(player.moving.toFixed(3)),
+      next: state.obstacle.kind,
+      aheadM,
+    });
+  }
+  return { ...most(effort, keys), lane: player.lane, jump: jumped || keys.jump };
 }
 
 /** Logs how the skeleton and the picture each read her, every little while. Numbers only. */
-function noteMoves({ wigglePerS, moving }: CameraPlayer, { swim, wild }: Effort): void {
+function noteMoves({ wigglePerS, moving, rise }: CameraPlayer, { swim, wild }: Effort): void {
   moves.wiggle = Math.max(moves.wiggle, wigglePerS);
   moves.moving = Math.max(moves.moving, moving);
+  moves.rise = Math.max(moves.rise, rise);
   moves.swim = Math.max(moves.swim, swim);
   moves.wild = Math.max(moves.wild, wild);
   if (state.elapsedS - moves.sinceS < data.logs.movesEveryS) return;
   logger.log('player.moves', {
     wiggle: Number(moves.wiggle.toFixed(2)),
     moving: Number(moves.moving.toFixed(3)),
+    rise: Number(moves.rise.toFixed(2)),
     // Which of the two would have swum on its own.
     wiggleSwims: moves.wiggle >= data.wiggle.pace.start,
     movingSwims: moves.moving >= data.activity.pace.start,
@@ -159,7 +180,7 @@ function noteMoves({ wigglePerS, moving }: CameraPlayer, { swim, wild }: Effort)
     wild: Number(moves.wild.toFixed(2)),
     lane: state.lane,
   });
-  moves = { sinceS: state.elapsedS, wiggle: 0, moving: 0, swim: 0, wild: 0 };
+  moves = { sinceS: state.elapsedS, wiggle: 0, moving: 0, rise: 0, swim: 0, wild: 0 };
 }
 
 function frame(now: number): void {
@@ -171,8 +192,7 @@ function frame(now: number): void {
   recorder.frame(frameMs, screen, view.pixelRatio);
   if (screen === 'river') {
     ui.drawHearts(state.hearts, data.hearts.count);
-    const washing = state.washS > 0;
-    if (washing !== before.washS > 0) sayWhatsUp(washing);
+    sayWhatsUp(state);
   }
   ui.drawReadout(() => ({
     status: playerStatus ?? 'keyboard',
@@ -180,6 +200,7 @@ function frame(now: number): void {
     speed: state.speedMps.toFixed(1),
     wiggle: (player?.wigglePerS ?? 0).toFixed(2),
     moving: (player?.moving ?? 0).toFixed(2),
+    rise: (player?.rise ?? 0).toFixed(2),
     wild: state.wild.toFixed(2),
     ...player?.numbers,
   }));
@@ -223,6 +244,7 @@ function frame(now: number): void {
   document.body.dataset['passed'] = String(state.passed);
   document.body.dataset['obstacle'] = state.obstacle.kind;
   document.body.dataset['wild'] = state.wild.toFixed(2);
+  document.body.dataset['air'] = String(state.airS > 0);
   document.body.dataset['player'] = playerStatus ?? 'keyboard';
   if (!ready) {
     ready = true;

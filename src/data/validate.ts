@@ -53,7 +53,8 @@ function checkConsistency(data: GameData, ctx: z.RefinementCtx): void {
   // A bonk has to throw the fish clear of what it hit, or it would be stuck in it.
   const thrownM = obstacles.bounceMps ** 2 / (2 * swim.speedUpMps2);
   for (const kind of new Set(obstacles.course)) {
-    const path = kind === 'rock' ? ['obstacles', 'rock'] : ['obstacles', 'animals', kind];
+    const path =
+      kind === 'rock' || kind === 'log' ? ['obstacles', kind] : ['obstacles', 'animals', kind];
     for (const lane of LANES) {
       const obstacle = placeObstacle(kind, lane, 0, 0);
       const { alongM, fromX, toX } = bonkZone(obstacle, data);
@@ -61,7 +62,9 @@ function checkConsistency(data: GameData, ctx: z.RefinementCtx): void {
         const x = l * data.lanes.spacingM;
         return x > fromX && x < toX;
       });
-      if (blocks.length === LANES.length) issue(path, `The ${kind} blocks every lane: no way past`);
+      // A log is for jumping; anything else leaves a lane to step into.
+      if (kind !== 'log' && blocks.length === LANES.length)
+        issue(path, `The ${kind} blocks every lane: no way past`);
       if (kind === 'rock' ? blocks.length !== 1 : blocks.length === 0) {
         issue(path, `The ${kind} blocks ${blocks.length} lanes`);
       }
@@ -72,6 +75,21 @@ function checkConsistency(data: GameData, ctx: z.RefinementCtx): void {
         );
       }
     }
+  }
+  const { jump } = data;
+  if (jump.spot.landTorsos >= jump.spot.riseTorsos) {
+    issue(['jump', 'spot', 'landTorsos'], 'She must come down further than a jump goes up');
+  }
+  if (jump.spot.learnS >= jump.spot.windowS) {
+    issue(['jump', 'spot', 'learnS'], 'It would never have watched her for long enough');
+  }
+  const logReachM = bonkZone(placeObstacle('log', 0, 0, 0), data).alongM;
+  // After a bonk she can jump from where the fish ends up.
+  if (jump.reachM < logReachM + thrownM) {
+    issue(['jump', 'reachM'], 'A jump right after a bonk would not get over the log');
+  }
+  if (jump.highM <= obstacles.log.radiusM * 2) {
+    issue(['jump', 'highM'], 'The fish would jump through the log');
   }
   if (obstacles.behindM <= data.camera.backM) {
     issue(['obstacles', 'behindM'], 'Obstacles would vanish while the camera still sees them');

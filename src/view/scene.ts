@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { GameState } from '../core/state';
+import { jumpHeightM, type GameState } from '../core/state';
 import type { GameData } from '../data';
 import { FishView } from './fish';
 import { ObstaclesView } from './obstacles';
@@ -108,6 +108,11 @@ export class RiverView {
     // Blinking says "you're safe for now".
     this.#fish.object.visible = (state.safeS * hearts.blinksPerS) % 1 < 0.7;
     this.#fish.render(effort, state.wild, dtS);
+    this.#fish.jump(
+      jumpHeightM(state, this.#data),
+      state.airS / this.#data.jump.airS,
+      this.#data.jump.noseDeg,
+    );
     // Going bananas throws twice as much water about, and bananas.
     this.#splash.render(state.xM, effort + state.wild, state.speedMps, dtS);
     this.#bananas.render(state.xM, state.wild, state.speedMps, dtS);

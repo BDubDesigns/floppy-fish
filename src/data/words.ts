@@ -4,13 +4,14 @@ import type { GameDataInput } from './schema';
 export const words = {
   title: 'Floppy Fish',
   intro: 'Stand back so the camera sees you from your head to your knees.',
-  how: 'Wiggle to swim. Wiggle fast to go bananas! Stand still to stop. Step sideways to change lanes.',
+  how: 'Wiggle to swim. Wiggle fast to go bananas! Stand still to stop. Step sideways to change lanes. Jump over the logs!',
   privacy: 'The camera video stays on this device. It is never saved or sent.',
   camera: 'Turn the camera on',
   keyboard: 'Play with the keyboard',
   keyboardHelp:
-    'Left and right arrows change lanes. Hold Space to swim, and Shift too to go bananas.',
+    'Left and right arrows change lanes. Hold Space to swim, and Shift too to go bananas. The up arrow jumps.',
   again: 'Try again',
+  log: 'A log! Jump over it!',
   washed: 'Phew! Catch your breath…',
   status: {
     loading: 'Waking up the fish…',

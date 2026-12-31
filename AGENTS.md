@@ -237,7 +237,7 @@ src/
   core/       rules and game state, seeded RNG; no rendering
   tracking/   the camera and the pose model (MediaPipe), copied from RuneSweat
   input/      what she's asking for: the camera player and the keyboard
-  ui/         the start card, the help line and the map of her spots
+  ui/         the start card, the help line and the box with what the camera sees
   view/       three.js: draws the state
   main.ts     loads the data, runs the frame loop
 functions/    Cloudflare Pages Functions (api/logs.ts takes the playtest logs)

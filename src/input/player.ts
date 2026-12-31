@@ -2,6 +2,7 @@ import { readBody } from '../core/body';
 import { WiggleMeter } from '../core/wiggle';
 import { LaneFinder, type Lane, type SpotStatus, type Spots } from '../core/lanes';
 import type { GameData } from '../data';
+import type { PoseFrame } from '../core/pose';
 import { startCamera, stopCamera } from '../tracking/camera';
 import { PoseSource } from '../tracking/poseSource';
 
@@ -15,6 +16,7 @@ export class CameraPlayer {
   readonly #source: PoseSource;
   readonly #lanes: LaneFinder;
   readonly #wiggle: WiggleMeter;
+  #frame: PoseFrame | null = null;
   #status: PlayerStatus = 'loading';
 
   private constructor(data: GameData, video: HTMLVideoElement) {
@@ -50,6 +52,11 @@ export class CameraPlayer {
     return this.#wiggle.perS;
   }
 
+  /** The newest look at her: points only, for drawing her as a stick figure. */
+  get frame(): PoseFrame | null {
+    return this.#frame;
+  }
+
   get spots(): Spots | null {
     return this.#lanes.spots;
   }
@@ -69,6 +76,7 @@ export class CameraPlayer {
   update(nowMs: number): void {
     const frame = this.#source.look(nowMs);
     if (frame) {
+      this.#frame = frame;
       const body = readBody(frame, this.#data.tracking.seen);
       this.#lanes.update(body, frame.timeMs / 1000);
       // Finding her middle spot comes first; walking up to it is no wiggle.

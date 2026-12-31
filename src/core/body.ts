@@ -19,15 +19,19 @@ export interface Body {
   rightWrist: { x: number; y: number } | null;
 }
 
+/** Whether a point is surely in the picture. The model also guesses at points outside it. */
+export function isClear(point: Landmark, seen: GameData['tracking']['seen']): boolean {
+  const inside = point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
+  return inside && point.visibility >= seen.minVisibility;
+}
+
 /** Reads her body, or null unless both shoulders and both hips are clearly in the picture. */
 export function readBody(frame: PoseFrame, seen: GameData['tracking']['seen']): Body | null {
   const points = frame.landmarks;
   if (!points) return null;
   const clear = (index: number): Landmark | null => {
     const point = points[index];
-    if (!point || point.visibility < seen.minVisibility) return null;
-    // The model also guesses at points outside the picture.
-    return point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1 ? null : point;
+    return point && isClear(point, seen) ? point : null;
   };
   const leftShoulder = clear(POINT.leftShoulder);
   const rightShoulder = clear(POINT.rightShoulder);

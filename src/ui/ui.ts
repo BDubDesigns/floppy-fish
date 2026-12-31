@@ -1,8 +1,6 @@
-import { LANES, type Lane, type Spots } from '../core/lanes';
 import type { GameData } from '../data';
+import { CameraView } from './cameraView';
 import './style.css';
-
-type Words = GameData['words'];
 
 function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -17,20 +15,19 @@ function make<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-const SVG = 'http://www.w3.org/2000/svg';
-
-/** What sits on top of the river: the start card, one line of help, and the map of her spots. */
+/** What sits on top of the river: the start card, one line of help, and what the camera sees. */
 export class Ui {
+  readonly cameraView: CameraView;
   readonly #card: HTMLElement;
   readonly #problem: HTMLElement;
   readonly #message: HTMLElement;
   readonly #messageText: HTMLElement;
   readonly #again: HTMLButtonElement;
-  readonly #spots: SpotsMap;
   readonly #readout: HTMLElement;
   readonly #hearts: HTMLElement;
 
-  constructor(words: Words, on: { camera: () => void; keyboard: () => void; again: () => void }) {
+  constructor(data: GameData, on: { camera: () => void; keyboard: () => void; again: () => void }) {
+    const { words } = data;
     const root = make('div', document.body, 'ui');
 
     this.#card = make('section', root, 'card');
@@ -53,7 +50,8 @@ export class Ui {
     this.#hearts = make('div', root, 'hearts');
     this.#hearts.setAttribute('role', 'img');
     this.#hearts.hidden = true;
-    this.#spots = new SpotsMap(root);
+    this.cameraView = new CameraView(root, data.tracking.seen);
+    this.cameraView.show('hidden');
     this.#readout = make('pre', root, 'readout');
     this.#readout.hidden = true;
     this.say('');
@@ -88,10 +86,6 @@ export class Ui {
     for (let i = 0; i < of; i++) make('span', this.#hearts, i < left ? '' : 'lost', '♥');
   }
 
-  drawSpots(spots: Spots | null, lane: Lane): void {
-    this.#spots.draw(spots, lane);
-  }
-
   toggleReadout(): void {
     this.#readout.hidden = !this.#readout.hidden;
   }
@@ -102,45 +96,5 @@ export class Ui {
     this.#readout.textContent = Object.entries(numbers())
       .map(([name, value]) => `${name.padEnd(12)}${value}`)
       .join('\n');
-  }
-}
-
-/**
- * The camera's picture as a small map: her three spots, and a dot where she is. Never the video
- * itself. It shows where the pillows go.
- */
-class SpotsMap {
-  readonly #svg = document.createElementNS(SVG, 'svg');
-  readonly #circles: SVGCircleElement[];
-  readonly #her: SVGCircleElement;
-
-  constructor(parent: HTMLElement) {
-    this.#svg.setAttribute('class', 'spots');
-    this.#svg.setAttribute('aria-hidden', 'true');
-    const circle = (className: string, y: number): SVGCircleElement => {
-      const element = document.createElementNS(SVG, 'circle');
-      element.setAttribute('class', className);
-      element.setAttribute('cy', String(y));
-      this.#svg.append(element);
-      return element;
-    };
-    this.#circles = LANES.map(() => circle('spot', 0.62));
-    this.#her = circle('her', 0.62);
-    this.#her.setAttribute('r', '0.07');
-    this.#her.setAttribute('stroke-width', '0.02');
-    parent.append(this.#svg);
-  }
-
-  draw(spots: Spots | null, lane: Lane): void {
-    this.#svg.toggleAttribute('hidden', !spots);
-    if (!spots) return;
-    this.#svg.setAttribute('viewBox', `0 0 ${spots.aspect} 1`);
-    LANES.forEach((each, i) => {
-      const circle = this.#circles[i];
-      circle?.setAttribute('cx', String(spots.middleX + each * spots.stepX));
-      circle?.setAttribute('r', String(Math.min(0.16, spots.stepX * 0.42)));
-      circle?.classList.toggle('on', each === lane);
-    });
-    this.#her.setAttribute('cx', String(spots.x));
   }
 }

@@ -22,10 +22,20 @@ describe('game data', () => {
     expect(() => parseGameData(bad)).toThrow(/inside the fish/);
   });
 
-  it('refuses a rock that no lane gets past, or a bonk that leaves the fish in it', () => {
-    const wide = { ...rawGameData, rock: { ...rawGameData.rock, radiusM: 4 } };
+  it('refuses an obstacle that no lane gets past, or a bonk that leaves the fish in it', () => {
+    const { obstacles } = rawGameData;
+    const wide = {
+      ...rawGameData,
+      obstacles: { ...obstacles, rock: { ...obstacles.rock, radiusM: 4 } },
+    };
     expect(() => parseGameData(wide)).toThrow(/no way past/);
-    const weak = { ...rawGameData, rock: { ...rawGameData.rock, bounceMps: 1 } };
+    const bear = { ...obstacles.animals.bear, reachM: 8 };
+    const long = {
+      ...rawGameData,
+      obstacles: { ...obstacles, animals: { ...obstacles.animals, bear } },
+    };
+    expect(() => parseGameData(long)).toThrow(/bear blocks every lane/);
+    const weak = { ...rawGameData, obstacles: { ...obstacles, bounceMps: 1 } };
     expect(() => parseGameData(weak)).toThrow(/still in the rock/);
   });
 });

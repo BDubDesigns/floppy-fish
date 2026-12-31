@@ -27,7 +27,9 @@ it can't see. The box is big until it has found your middle spot, then shrinks.
 
 `V` hides the box, `C` finds the middle spot again and `T` shows the live tracking numbers.
 
-A rock costs one of three hearts. Step into another lane to get past it.
+Rocks come one at a time, and between them a bobcat or a bear reaches in from the bank. A bonk costs one
+of three hearts. Step into another lane to get past: the bobcat blocks the lane beside it, the bear that
+one and the middle.
 
 **Play with the keyboard**: left and right arrows change lanes, Space swims.
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { bonkReach, newGame, step, type Controls, type GameState } from '../src/core/state';
+import type { Lane } from '../src/core/lanes';
+import { bonkZone, nextObstacle, placeObstacle } from '../src/core/obstacles';
+import { newGame, step, type Controls, type GameState } from '../src/core/state';
 import { loadGameData } from '../src/data';
 
 const data = loadGameData();
@@ -46,11 +48,11 @@ describe('changing lanes', () => {
 });
 
 describe('the rock', () => {
-  const { alongM } = bonkReach(data);
+  const { alongM } = bonkZone(newGame(data).obstacle, data);
   /** Right in front of the first rock, in its lane. */
   const facingRock = (): GameState => {
     const game = newGame(data);
-    return { ...game, distanceM: game.rock.atM - alongM - 0.5 };
+    return { ...game, distanceM: game.obstacle.atM - alongM - 0.5 };
   };
 
   it('costs one heart and throws the fish back clear of it', () => {
@@ -58,7 +60,7 @@ describe('the rock', () => {
     const after = play(start, swimming, 0.9);
     expect(after.hearts).toBe(data.hearts.count - 1);
     const later = play(after, still, 1);
-    expect(later.rock.atM - later.distanceM).toBeGreaterThan(alongM);
+    expect(later.obstacle.atM - later.distanceM).toBeGreaterThan(alongM);
     expect(later.speedMps).toBe(0);
   });
 
@@ -69,7 +71,7 @@ describe('the rock', () => {
       const after = step(now, swimming, 1 / 60, data);
       if (after.speedMps < 0 && now.speedMps >= 0) bonks++;
       now = after;
-      expect(now.distanceM).toBeLessThan(now.rock.atM);
+      expect(now.distanceM).toBeLessThan(now.obstacle.atM);
     }
     expect(bonks).toBeGreaterThan(1);
     expect(now.hearts).toBe(data.hearts.count - 1);
@@ -79,12 +81,13 @@ describe('the rock', () => {
     expect(play(facingRock(), still, 60).hearts).toBe(data.hearts.count);
   });
 
-  it('is passed in the next lane, and turns up again in the lane she is in', () => {
+  it('is passed in the next lane, and the next obstacle comes on her side', () => {
     const past = play(facingRock(), { swim: 1, lane: 1 }, 4);
     expect(past.hearts).toBe(data.hearts.count);
-    expect(past.rocksPassed).toBe(1);
-    expect(past.rock.lane).toBe(1);
-    expect(past.rock.atM).toBeGreaterThan(past.distanceM);
+    expect(past.passed).toBe(1);
+    expect(past.obstacle.kind).toBe(data.obstacles.course[1]);
+    expect(past.obstacle.lane).toBe(1);
+    expect(past.obstacle.atM).toBeGreaterThan(past.distanceM);
   });
 
   it('washes her back with full hearts when they run out', () => {
@@ -95,5 +98,52 @@ describe('the rock', () => {
     const back = play(out, swimming, data.hearts.washS);
     expect(back.hearts).toBe(data.hearts.count);
     expect(back.distanceM).toBeLessThan(last.distanceM);
+  });
+});
+
+describe.each([
+  { kind: 'bobcat', free: [0, -1] },
+  { kind: 'bear', free: [-1] },
+] as const)('the $kind', ({ kind, free }) => {
+  /** Swims at it for a while from just in front, in one lane, with it on the right or left bank. */
+  const meet = (lane: Lane, bank: 1 | -1, controls: Partial<Controls>): GameState => {
+    const obstacle = placeObstacle(kind, bank, 100, 0);
+    const distanceM = 100 - bonkZone(obstacle, data).alongM - 0.5;
+    const xM = lane * data.lanes.spacingM;
+    const start = { ...newGame(data), obstacle, distanceM, lane, xM };
+    return play(start, { swim: 1, lane, ...controls }, 0.9);
+  };
+
+  it.each([1, -1] as const)('blocks only the lanes it reaches from bank %i', (bank) => {
+    for (const lane of [-1, 0, 1] as const) {
+      const isFree = (free as readonly number[]).includes(lane * bank);
+      const hearts = data.hearts.count - (isFree ? 0 : 1);
+      expect(meet(lane, bank, {}).hearts, `lane ${lane}`).toBe(hearts);
+    }
+  });
+
+  it('never touches a fish that waits in front of it', () => {
+    const after = play(meet(1, 1, { swim: 0 }), { swim: 0, lane: 1 }, 60);
+    expect(after.hearts).toBe(data.hearts.count);
+    expect(after.obstacle.atM).toBe(100);
+  });
+});
+
+describe('the course', () => {
+  it('brings each obstacle in turn, over and over, on the bank she is nearest', () => {
+    const { course } = data.obstacles;
+    for (let passed = 0; passed < course.length * 2; passed++) {
+      for (const lane of [-1, 1] as const) {
+        const next = nextObstacle(passed, lane, 50, data);
+        expect(next).toEqual({ kind: course[passed % course.length], lane, atM: 50 });
+      }
+    }
+  });
+
+  it('brings animals from either bank when she is in the middle', () => {
+    const { course } = data.obstacles;
+    const at = course.indexOf('bobcat');
+    const lanes = [0, 1].map((round) => nextObstacle(at + round * course.length, 0, 50, data).lane);
+    expect(lanes.sort()).toEqual([-1, 1]);
   });
 });

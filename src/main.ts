@@ -58,6 +58,9 @@ function startRiver(withCamera: boolean): void {
   logger.log('river.start', { withCamera });
 }
 
+/** The box with what the camera sees: on until V turns it off. */
+let showCameraView = true;
+
 let starting = false;
 async function startCameraPlayer(): Promise<void> {
   if (starting) return;
@@ -73,14 +76,14 @@ async function startCameraPlayer(): Promise<void> {
     logger.log('camera.failed', { problem });
     screen = 'start';
     ui.say('');
-    ui.drawSpots(null, 0);
+    ui.cameraView.show('hidden');
     ui.showStart(data.words.cameraProblem[problem]);
   } finally {
     starting = false;
   }
 }
 
-const ui = new Ui(data.words, {
+const ui = new Ui(data, {
   camera: () => void startCameraPlayer(),
   keyboard: () => {
     startRiver(false);
@@ -88,14 +91,15 @@ const ui = new Ui(data.words, {
   again: () => void startCameraPlayer(),
 });
 ui.showStart();
-ui.drawSpots(null, 0);
 
 window.addEventListener('resize', () => {
   view.resize();
 });
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
-  // For whoever is setting up: T shows the numbers, C finds her middle spot again.
+  // For whoever is setting up: V hides what the camera sees (or shows it), T shows the numbers, C
+  // finds her middle spot again.
+  if (event.code === 'KeyV') showCameraView = !showCameraView;
   if (event.code === 'KeyT') ui.toggleReadout();
   if (event.code === 'KeyC') player?.forgetSpot();
 });
@@ -120,7 +124,11 @@ function readControls(now: number): Controls {
     logger.log('player.status', { status, ...player.numbers });
     sayWhatsUp(false);
   }
-  ui.drawSpots(player.spots, player.lane);
+  if (!showCameraView) ui.cameraView.show('hidden');
+  else {
+    ui.cameraView.show(status === 'ready' ? 'small' : 'big');
+    ui.cameraView.draw(player.frame, player.spots, player.lane);
+  }
   // Whenever it can't read her, the fish waits where it is.
   if (status !== 'ready') return { swim: 0, lane: state.lane };
   // Space still helps, for a grown-up testing the lanes alone.

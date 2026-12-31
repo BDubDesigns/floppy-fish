@@ -15,7 +15,7 @@ export const words = {
     loading: 'Waking up the fish…',
     failed: "The body tracker didn't load.",
     frozen: 'The camera picture is stuck.',
-    looking: "I can't see you! Step back a bit.",
+    looking: "I can't see all of you! Step back a bit.",
     back: 'Take a step back, so there is room on both sides.',
     left: 'Move a little to your left.',
     right: 'Move a little to your right.',

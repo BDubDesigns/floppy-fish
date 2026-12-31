@@ -21,7 +21,12 @@ test.describe('with a camera', () => {
     await expect(page.locator('body')).toHaveAttribute('data-player', 'looking', {
       timeout: 60_000,
     });
-    await expect(page.getByRole('status')).toContainText("I can't see you");
+    await expect(page.getByRole('status')).toContainText("I can't see all of you");
+    // The box for what the camera sees is up, and V puts it away.
+    const box = page.getByRole('img', { name: 'What the camera sees' });
+    await expect(box).toBeVisible();
+    await page.keyboard.press('KeyV');
+    await expect(box).toBeHidden();
     // Nobody there: the fish waits.
     await expect(page.locator('body')).toHaveAttribute('data-distance', '0.00');
     expect(missing).toEqual([]);

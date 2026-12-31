@@ -20,10 +20,33 @@ export interface PoseFrame {
 
 /** The points we use, by their place in the model's list. */
 export const POINT = {
+  nose: 0,
   leftShoulder: 11,
   rightShoulder: 12,
+  leftElbow: 13,
+  rightElbow: 14,
   leftWrist: 15,
   rightWrist: 16,
   leftHip: 23,
   rightHip: 24,
+  leftKnee: 25,
+  rightKnee: 26,
+  leftAnkle: 27,
+  rightAnkle: 28,
 } as const;
+
+/** The lines of a stick figure, from RuneSweat's skeleton. */
+export const BONES: readonly (readonly [number, number])[] = [
+  [POINT.leftShoulder, POINT.rightShoulder],
+  [POINT.leftShoulder, POINT.leftElbow],
+  [POINT.leftElbow, POINT.leftWrist],
+  [POINT.rightShoulder, POINT.rightElbow],
+  [POINT.rightElbow, POINT.rightWrist],
+  [POINT.leftShoulder, POINT.leftHip],
+  [POINT.rightShoulder, POINT.rightHip],
+  [POINT.leftHip, POINT.rightHip],
+  [POINT.leftHip, POINT.leftKnee],
+  [POINT.leftKnee, POINT.leftAnkle],
+  [POINT.rightHip, POINT.rightKnee],
+  [POINT.rightKnee, POINT.rightAnkle],
+];

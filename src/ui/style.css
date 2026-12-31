@@ -82,24 +82,49 @@
 .hearts .lost {
   color: #16324a40;
 }
-.spots {
+.camera-view {
   position: absolute;
   left: 2vmin;
   bottom: 2vmin;
-  height: 16vmin;
-  border: 3px solid #ffffffcc;
+  height: 30vmin;
+  border: 3px solid #fff;
   border-radius: 0.6em;
-  background: #16324a55;
+  background: #16324ab3;
+  transition: height 0.4s;
 }
-.spots .spot {
-  fill: #ffffff66;
+.camera-view.big {
+  height: 40vmin;
 }
-.spots .spot.on {
+.camera-view .lane {
+  fill: #ffffff14;
+}
+.camera-view .lane.on {
+  fill: #ffe27a40;
+}
+.camera-view .pillow {
+  fill: #ffffff80;
+}
+.camera-view .pillow.on {
   fill: #ffe27a;
 }
-.spots .her {
+.camera-view .bones {
+  fill: none;
+  stroke: #ff8a3d;
+  stroke-width: 0.022;
+  stroke-linecap: round;
+}
+.camera-view .head {
   fill: #ff8a3d;
-  stroke: #fff;
+}
+.camera-view .dot {
+  r: 0.022px;
+  fill: #5fe08a;
+  stroke: #0b1a26;
+  stroke-width: 0.006;
+}
+.camera-view .dot.missing {
+  r: 0.032px;
+  fill: #ff4b4b;
 }
 .readout {
   position: absolute;

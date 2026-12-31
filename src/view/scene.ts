@@ -7,6 +7,22 @@ import { Scenery } from './scenery';
 import { Splash } from './splash';
 import { Water } from './water';
 
+/** A banana about two long: a bent tube, thin at both ends. */
+function bananaShape(): THREE.BufferGeometry {
+  const shape = new THREE.TorusGeometry(1, 0.34, 6, 9, Math.PI * 0.75);
+  const position = shape.getAttribute('position');
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const along = Math.atan2(y, x) / (Math.PI * 0.75);
+    const thin = 0.3 + 0.7 * Math.sin(Math.PI * Math.min(1, Math.max(0, along))) ** 0.5;
+    const out = Math.hypot(x, y);
+    const nearer = (1 + (out - 1) * thin) / out;
+    position.setXYZ(i, x * nearer - 0.4, y * nearer - 0.6, position.getZ(i) * thin);
+  }
+  return shape;
+}
+
 /** The three.js view: draws the game state, never changes it. The fish stays; the river moves. */
 export class RiverView {
   readonly #renderer: THREE.WebGLRenderer;
@@ -16,6 +32,7 @@ export class RiverView {
   readonly #water: Water;
   readonly #fish: FishView;
   readonly #splash: Splash;
+  readonly #bananas: Splash;
   readonly #obstacles: ObstaclesView;
   readonly #host: HTMLElement;
   readonly #data: GameData;
@@ -39,12 +56,14 @@ export class RiverView {
     this.#water = new Water(river);
     this.#fish = new FishView(data.fish);
     this.#obstacles = new ObstaclesView(data);
-    this.#splash = new Splash(data.splash);
+    this.#splash = new Splash(data.splash, new THREE.IcosahedronGeometry(1, 0), 'splash');
+    this.#bananas = new Splash(data.bananas, bananaShape(), 'bananas');
     this.#scene.add(
       this.#scenery.object,
       this.#water.object,
       this.#fish.object,
       this.#splash.object,
+      this.#bananas.object,
       this.#obstacles.object,
     );
 
@@ -88,8 +107,10 @@ export class RiverView {
     const effort = Math.min(1, Math.abs(state.speedMps) / swim.maxSpeedMps);
     // Blinking says "you're safe for now".
     this.#fish.object.visible = (state.safeS * hearts.blinksPerS) % 1 < 0.7;
-    this.#fish.render(effort, dtS);
-    this.#splash.render(state.xM, effort, state.speedMps, dtS);
+    this.#fish.render(effort, state.wild, dtS);
+    // Going bananas throws twice as much water about, and bananas.
+    this.#splash.render(state.xM, effort + state.wild, state.speedMps, dtS);
+    this.#bananas.render(state.xM, state.wild, state.speedMps, dtS);
     this.#renderer.render(this.#scene, this.#camera);
   }
 }

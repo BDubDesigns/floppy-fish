@@ -89,12 +89,27 @@ export const fishSchema = z.object({
   /** Its middle's height above the water. */
   floatM: z.number(),
   /** The flap floating still and swimming flat out; in between, a mix. */
-  flap: z.object({ idle: flapSchema, swim: flapSchema }),
+  flap: z.object({ idle: flapSchema, swim: flapSchema, wild: flapSchema }),
+  /** Going bananas: it leaps out of the water, spinning a different way each time. */
+  leap: z.object({
+    /** It takes at least this much of going bananas to leap. */
+    from: z.number().gt(0).max(1),
+    highM: positive,
+    perS: positive,
+    turns: count,
+    /** How much bigger it gets at the top. */
+    stretch: atLeastZero,
+  }),
   colours: z.object({ body: colour, belly: colour, fin: colour, eye: colour, pupil: colour }),
 });
 
 export const swimSchema = z.object({
   maxSpeedMps: positive,
+  /** Flat out and going all bananas. */
+  wildSpeedMps: positive,
+  /** How long it takes to go from calm to all bananas, and back. */
+  wildUpS: positive,
+  wildDownS: positive,
   speedUpMps2: positive,
   /** The glide to a stop once she holds still. */
   slowDownMps2: positive,
@@ -203,6 +218,14 @@ export const trackingSchema = z.object({
   }),
 });
 
+/** From a movement number to the fish: where swimming starts, flat out, and going bananas. */
+const paceSchema = z.object({
+  start: positive,
+  full: positive,
+  wild: positive,
+  wildest: positive,
+});
+
 export const wiggleSchema = z.object({
   /** Wiggling is measured over this long: about one slow wiggle. */
   windowS: positive,
@@ -210,25 +233,59 @@ export const wiggleSchema = z.object({
   slackTorsos: atLeastZero,
   /** How much each part of her counts. 0 leaves it out. The part that wiggles most decides. */
   parts: z.object({ hips: atLeastZero, shoulders: atLeastZero, arms: atLeastZero }),
-  /** Back-and-forth movement, in torsos a second: where swimming starts, and flat out. */
-  startPerS: positive,
-  fullPerS: positive,
+  /** In back-and-forth movement, torsos a second. */
+  pace: paceSchema,
   /** How hard the smallest wiggle swims, out of 1: enough to see it work. */
   gentlest: z.number().min(0).max(1),
   /** Still for this long and the fish stops. */
   stillS: positive,
 });
 
+/** The other way to see her move: how much of the picture inside her outline changes. */
+export const activitySchema = z.object({
+  /** The piece of the picture around her, and how many squares it's boiled down to. */
+  crop: z.object({
+    wideTorsos: positive,
+    upTorsos: positive,
+    downTorsos: positive,
+    columns: count,
+    rows: count,
+    /** How far she can move before the crop is pulled along: little sideways, so a step takes it. */
+    leashTorsos: z.object({ across: positive, up: positive }),
+  }),
+  /** Her outline: how thick around the skeleton's lines, and around her nose. */
+  outline: z.object({
+    limbTorsos: positive,
+    headTorsos: positive,
+    minVisibility: z.number().min(0).max(1),
+  }),
+  /** Brightness, of 255: up to `noise` is no change, `clear` and over is all of one. */
+  light: z.object({ noise: atLeastZero, clear: positive }),
+  /** Compares pictures at least this far apart, and never further than `staleS`. */
+  gapS: positive,
+  staleS: positive,
+  settleS: positive,
+  /** Waits this long before a change counts, in case it's the start of a step. */
+  waitS: positive,
+  /** Going this far within this long is a step, not a wiggle. */
+  travel: z.object({ torsos: positive, windowS: positive }),
+  /** In shares of her that are moving. */
+  pace: paceSchema,
+});
+
 export const splashSchema = z.object({
   /** The most drops in the air at once. */
   drops: count,
+  /** Turns a second, tumbling through the air. */
+  tumblePerS: atLeastZero,
   /** New drops a second, flat out. */
   perS: atLeastZero,
   upMps: positive,
   outMps: atLeastZero,
   gravityMps2: positive,
   sizeM: positive,
-  colour,
+  /** One of these each. */
+  colours: z.array(colour).min(1),
 });
 
 const text = z.string().min(1);
@@ -275,12 +332,15 @@ export const gameDataShape = z.object({
   camera: cameraSchema,
   fish: fishSchema,
   splash: splashSchema,
+  /** What flies along with the splash when the fish goes bananas. */
+  bananas: splashSchema,
   swim: swimSchema,
   lanes: lanesSchema,
   obstacles: obstaclesSchema,
   hearts: heartsSchema,
   tracking: trackingSchema,
   wiggle: wiggleSchema,
+  activity: activitySchema,
   words: wordsSchema,
   timing: timingSchema,
   /** The playtest log and the grown-ups' menu (src/data/logs.ts). */

@@ -2,9 +2,11 @@ import { nextLane, type Lane } from '../core/lanes';
 import type { Controls } from '../core/state';
 
 const SWIM = ['Space', 'ArrowUp'];
+const WILD = ['ShiftLeft', 'ShiftRight'];
 const STEPS: Record<string, -1 | 1> = { ArrowLeft: -1, ArrowRight: 1 };
 
-/** Plays without a camera: the left and right arrows change lanes, and Space (or up) swims. */
+/** Plays without a camera: the left and right arrows change lanes, and Space (or up) swims.
+ * Shift with it goes bananas. */
 export class Keyboard {
   readonly #held = new Set<string>();
   #lane: Lane = 0;
@@ -28,6 +30,8 @@ export class Keyboard {
   }
 
   read(): Controls {
-    return { swim: SWIM.some((code) => this.#held.has(code)) ? 1 : 0, lane: this.#lane };
+    const held = (code: string): boolean => this.#held.has(code);
+    const swim = SWIM.some(held) ? 1 : 0;
+    return { swim, wild: swim && WILD.some(held) ? 1 : 0, lane: this.#lane };
   }
 }

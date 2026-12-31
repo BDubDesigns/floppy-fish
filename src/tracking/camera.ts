@@ -1,7 +1,8 @@
 import type { GameData } from '../data';
 
 // The camera, from RuneSweat. It starts only when a button is pressed. The pictures go to the pose
-// model on this device and nowhere else: never saved, logged, uploaded or drawn.
+// model on this device, and as a few grey squares to the movement meter (pixels.ts), and nowhere
+// else: never saved, logged, uploaded or shown.
 
 export type CameraProblem = keyof GameData['words']['cameraProblem'];
 

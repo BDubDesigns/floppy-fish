@@ -52,6 +52,28 @@ test('the rock costs a heart, and stepping aside gets past it', async ({ page })
   await expect(page.getByRole('img', { name: '2 of 3 hearts' })).toBeVisible({ timeout: 40_000 });
   // …then around it.
   await page.keyboard.press('ArrowRight');
-  await expect(body).toHaveAttribute('data-rocks', '1', { timeout: 40_000 });
+  await expect(body).toHaveAttribute('data-passed', '1', { timeout: 40_000 });
   await expect(body).toHaveAttribute('data-hearts', '2');
+});
+
+test('the bobcat and the bear come after rocks, and a free lane gets past them', async ({
+  page,
+}) => {
+  test.slow();
+  await play(page);
+  const body = page.locator('body');
+  // Around the first rock on the right, so the bobcat comes from the right bank.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.down('Space');
+  await expect(body).toHaveAttribute('data-obstacle', 'bobcat', { timeout: 60_000 });
+  await page.keyboard.press('ArrowLeft');
+  // It only reaches the side lane, but now there's a rock in the middle one.
+  await expect(body).toHaveAttribute('data-passed', '2', { timeout: 60_000 });
+  await page.keyboard.press('ArrowRight');
+  await expect(body).toHaveAttribute('data-obstacle', 'bear', { timeout: 60_000 });
+  // The bear reaches two lanes: all the way over.
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(body).toHaveAttribute('data-passed', '4', { timeout: 60_000 });
+  await expect(body).toHaveAttribute('data-hearts', '3');
 });

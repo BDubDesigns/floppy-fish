@@ -168,14 +168,19 @@ function frame(now: number): void {
     });
   }
   if (state.hearts < before.hearts) {
-    logger.log('rock.bonk', {
+    logger.log('obstacle.bonk', {
+      kind: state.obstacle.kind,
       heartsLeft: state.hearts,
       lane: state.lane,
       metres: Math.round(state.distanceM),
     });
   }
-  if (state.rocksPassed > before.rocksPassed) {
-    logger.log('rock.passed', { passed: state.rocksPassed, hearts: state.hearts });
+  if (state.passed > before.passed) {
+    logger.log('obstacle.passed', {
+      kind: before.obstacle.kind,
+      passed: state.passed,
+      hearts: state.hearts,
+    });
   }
   if (before.lane !== state.lane) logger.log('lane.change', { from: before.lane, to: state.lane });
 
@@ -183,7 +188,8 @@ function frame(now: number): void {
   document.body.dataset['distance'] = state.distanceM.toFixed(2);
   document.body.dataset['lane'] = String(state.lane);
   document.body.dataset['hearts'] = String(state.hearts);
-  document.body.dataset['rocks'] = String(state.rocksPassed);
+  document.body.dataset['passed'] = String(state.passed);
+  document.body.dataset['obstacle'] = state.obstacle.kind;
   document.body.dataset['player'] = playerStatus ?? 'keyboard';
   if (!ready) {
     ready = true;

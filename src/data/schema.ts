@@ -117,24 +117,43 @@ export const lanesSchema = z.object({
   switchAt: z.number().gt(0.5).lt(1),
 });
 
-export const rockSchema = z.object({
-  /** Drawn and bumped into from the same number. */
-  radiusM: positive,
-  firstLane: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
+/** An animal that reaches over the river from one bank with both paws. */
+export const animalSchema = z.object({
+  /** How far its paws come out from the bank. Drawn and bumped into from the same number. */
+  reachM: positive,
+  /** Half the width of both paws together, along the river. Drawn and bumped into, too. */
+  pawsM: positive,
+  /** Half the thickness of its body; the rest of it is sized from this. Looks only. */
+  bodyM: positive,
+  ears: z.enum(['round', 'pointed']),
+  spots: z.number().int().min(0),
+  colours: z.object({ fur: colour, light: colour, dark: colour, eye: colour }),
+});
+
+export const obstaclesSchema = z.object({
+  /** What comes, in order, over and over. */
+  course: z.array(z.enum(['rock', 'bobcat', 'bear'])).min(1),
   firstAheadM: positive,
-  /** Once she's past it, how far ahead the next one is. */
+  /** Once she's past one, how far ahead the next one is. */
   nextAheadM: positive,
   /** Past it means this far behind the fish: out of the picture. */
   behindM: positive,
-  /** It rises out of the river this far ahead, over this many metres. Looks only. */
+  /** It shows up this far ahead, growing over this many metres. Looks only. */
   appearM: positive,
   growM: positive,
   /** Under 1, a near miss is a miss: the camera sees her a beat late. */
   forgive: z.number().gt(0).max(1),
   /** How fast a bonk throws the fish back. */
   bounceMps: positive,
-  colour,
-  seed: z.string().min(1),
+  rock: z.object({
+    /** Drawn and bumped into from the same number. */
+    radiusM: positive,
+    colour,
+    seed: z.string().min(1),
+  }),
+  animals: z.object({ bobcat: animalSchema, bear: animalSchema }),
+  /** Animals start reaching `fromM` ahead of her and are at full stretch `byM` ahead. */
+  stretched: z.object({ fromM: positive, byM: positive }),
 });
 
 export const heartsSchema = z.object({
@@ -258,7 +277,7 @@ export const gameDataShape = z.object({
   splash: splashSchema,
   swim: swimSchema,
   lanes: lanesSchema,
-  rock: rockSchema,
+  obstacles: obstaclesSchema,
   hearts: heartsSchema,
   tracking: trackingSchema,
   wiggle: wiggleSchema,

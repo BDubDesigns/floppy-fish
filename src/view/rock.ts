@@ -1,16 +1,13 @@
 import * as THREE from 'three';
 import { Rng } from '../core/rng';
-import type { GameState } from '../core/state';
 import type { GameData } from '../data';
 
-/** The rock, as wide as the rules say it is. It rises out of the river as she gets closer. */
+/** The rock, as wide as the rules say it is. */
 export class RockView {
   readonly object = new THREE.Group();
-  readonly #data: GameData;
 
   constructor(data: GameData) {
-    this.#data = data;
-    const { radiusM, colour, seed } = data.rock;
+    const { radiusM, colour, seed } = data.obstacles.rock;
     const rng = new Rng(seed);
     const geometry = new THREE.IcosahedronGeometry(radiusM, 1);
     // Knock the corners in a little, never out, so it's no bigger than it says. Corners that meet
@@ -44,14 +41,5 @@ export class RockView {
     );
     foam.position.y = data.river.waves.heightM;
     this.object.add(rock, foam);
-  }
-
-  render(state: GameState): void {
-    const { appearM, growM } = this.#data.rock;
-    const aheadM = state.rock.atM - state.distanceM;
-    const shown = THREE.MathUtils.clamp((appearM - aheadM) / growM, 0, 1);
-    this.object.visible = shown > 0;
-    this.object.scale.setScalar(Math.max(shown, 0.001));
-    this.object.position.set(state.rock.lane * this.#data.lanes.spacingM, 0, -aheadM);
   }
 }

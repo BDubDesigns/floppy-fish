@@ -1,5 +1,6 @@
 import type { GameData } from '../data';
 import type { Lane } from './lanes';
+import { bonkZone, nextObstacle, type Obstacle } from './obstacles';
 
 /** What the player is asking for this frame, whatever is reading her (a camera or the keyboard). */
 export interface Controls {
@@ -18,10 +19,10 @@ export interface GameState {
   lane: Lane;
   /** Where the fish is across the river: 0 is the middle, more is right. */
   xM: number;
-  /** The one rock: its lane, and how far up the river it is. */
-  rock: { lane: Lane; atM: number };
-  /** Rocks left behind so far. */
-  rocksPassed: number;
+  /** The one thing in the way now. */
+  obstacle: Obstacle;
+  /** Obstacles left behind so far. */
+  passed: number;
   hearts: number;
   /** After a bonk, nothing costs a heart for this long (s). */
   safeS: number;
@@ -37,8 +38,8 @@ export function newGame(data: GameData): GameState {
     speedMps: 0,
     lane: 0,
     xM: 0,
-    rock: { lane: data.rock.firstLane, atM: data.rock.firstAheadM },
-    rocksPassed: 0,
+    obstacle: nextObstacle(0, 0, data.obstacles.firstAheadM, data),
+    passed: 0,
     hearts: data.hearts.count,
     safeS: 0,
     washS: 0,
@@ -51,21 +52,11 @@ export function approach(from: number, to: number, by: number): number {
   return from < to ? Math.min(from + by, to) : Math.max(from - by, to);
 }
 
-/** How near the middles of the fish and the rock get before it's a bonk: both sizes, and a bit off. */
-export function bonkReach(data: GameData): { alongM: number; acrossM: number } {
-  const { radiusM, forgive } = data.rock;
-  return {
-    alongM: (radiusM + data.fish.lengthM / 2) * forgive,
-    acrossM: (radiusM + data.fish.heightM / 2) * forgive,
-  };
-}
-
-/** Whether the fish is up against the rock. Once its middle is past the rock's, it's got by. */
-function touchesRock(state: GameState, data: GameData): boolean {
-  const reach = bonkReach(data);
-  const aheadM = state.rock.atM - state.distanceM;
-  const asideM = Math.abs(state.rock.lane * data.lanes.spacingM - state.xM);
-  return aheadM > 0 && aheadM < reach.alongM && asideM < reach.acrossM;
+/** Whether the fish is up against the obstacle. Once its middle is past, it's got by. */
+function touches(state: GameState, data: GameData): boolean {
+  const { alongM, fromX, toX } = bonkZone(state.obstacle, data);
+  const aheadM = state.obstacle.atM - state.distanceM;
+  return aheadM > 0 && aheadM < alongM && state.xM > fromX && state.xM < toX;
 }
 
 /**
@@ -93,9 +84,9 @@ export function step(state: GameState, controls: Controls, dtS: number, data: Ga
   next.washS = Math.max(0, state.washS - dt);
   if (washing && next.washS === 0) next.hearts = data.hearts.count;
 
-  // The rock is solid, hearts or no hearts. On its way back out, the fish has already bounced.
-  if (next.speedMps >= 0 && touchesRock(next, data)) {
-    next.speedMps = -data.rock.bounceMps;
+  // Obstacles are solid, hearts or no hearts. On its way back out, the fish has already bounced.
+  if (next.speedMps >= 0 && touches(next, data)) {
+    next.speedMps = -data.obstacles.bounceMps;
     if (next.safeS === 0) {
       next.hearts = Math.max(0, next.hearts - 1);
       next.safeS = data.hearts.safeS;
@@ -103,9 +94,10 @@ export function step(state: GameState, controls: Controls, dtS: number, data: Ga
     }
   }
 
-  if (next.distanceM - next.rock.atM > data.rock.behindM) {
-    next.rock = { lane: next.lane, atM: next.distanceM + data.rock.nextAheadM };
-    next.rocksPassed++;
+  if (next.distanceM - next.obstacle.atM > data.obstacles.behindM) {
+    next.passed++;
+    const atM = next.distanceM + data.obstacles.nextAheadM;
+    next.obstacle = nextObstacle(next.passed, next.lane, atM, data);
   }
   return next;
 }

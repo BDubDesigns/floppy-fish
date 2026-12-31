@@ -1,9 +1,11 @@
 import { gestureProblems } from '@qcfailed/kit/debug-menu/gesture';
 import { z } from 'zod';
-import { bonkReach } from '../core/state';
+import { bonkZone, placeObstacle } from '../core/obstacles';
 import { gameDataShape, type GameData } from './schema';
 
 type Path = (string | number)[];
+
+const LANES = [-1, 0, 1] as const;
 
 /**
  * Checks across data files that one field's schema can't: references point at things that exist,
@@ -32,20 +34,42 @@ function checkConsistency(data: GameData, ctx: z.RefinementCtx): void {
   if (data.wiggle.startPerS >= data.wiggle.fullPerS) {
     issue(['wiggle', 'fullPerS'], 'Flat out must take more wiggling than starting does');
   }
-  const reach = bonkReach(data);
-  if (reach.acrossM >= data.lanes.spacingM) {
-    issue(['rock', 'radiusM'], 'The rock blocks the lane next to it, so there is no way past');
+  const { obstacles, swim } = data;
+  // A bonk has to throw the fish clear of what it hit, or it would be stuck in it.
+  const thrownM = obstacles.bounceMps ** 2 / (2 * swim.speedUpMps2);
+  for (const kind of new Set(obstacles.course)) {
+    const path = kind === 'rock' ? ['obstacles', 'rock'] : ['obstacles', 'animals', kind];
+    for (const lane of LANES) {
+      const obstacle = placeObstacle(kind, lane, 0, 0);
+      const { alongM, fromX, toX } = bonkZone(obstacle, data);
+      const blocks = LANES.filter((l) => {
+        const x = l * data.lanes.spacingM;
+        return x > fromX && x < toX;
+      });
+      if (blocks.length === LANES.length) issue(path, `The ${kind} blocks every lane: no way past`);
+      if (kind === 'rock' ? blocks.length !== 1 : blocks.length === 0) {
+        issue(path, `The ${kind} blocks ${blocks.length} lanes`);
+      }
+      if (thrownM < alongM) {
+        issue(
+          ['obstacles', 'bounceMps'],
+          `A bonk throws the fish ${thrownM.toFixed(2)} m, still in the ${kind}`,
+        );
+      }
+    }
   }
-  // A bonk has to throw the fish clear of the rock, or it would be stuck in it.
-  const thrownM = data.rock.bounceMps ** 2 / (2 * data.swim.speedUpMps2);
-  if (thrownM < reach.alongM) {
+  if (obstacles.behindM <= data.camera.backM) {
+    issue(['obstacles', 'behindM'], 'Obstacles would vanish while the camera still sees them');
+  }
+  // What she sees is what she bumps into: the paws are all the way out before she's there.
+  if (obstacles.stretched.byM < data.fish.lengthM * 2) {
     issue(
-      ['rock', 'bounceMps'],
-      `A bonk throws the fish ${thrownM.toFixed(2)} m, still in the rock`,
+      ['obstacles', 'stretched', 'byM'],
+      'The paws would still be coming out as she gets there',
     );
   }
-  if (data.rock.behindM <= data.camera.backM) {
-    issue(['rock', 'behindM'], 'The rock would vanish while the camera still sees it');
+  if (obstacles.stretched.fromM <= obstacles.stretched.byM) {
+    issue(['obstacles', 'stretched'], 'Animals must start reaching before they are done');
   }
   const ranges: [Path, number, number][] = [
     [['river', 'trees'], data.river.trees.minHeightM, data.river.trees.maxHeightM],

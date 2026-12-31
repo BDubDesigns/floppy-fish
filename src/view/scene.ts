@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GameState } from '../core/state';
 import type { GameData } from '../data';
 import { FishView } from './fish';
-import { RockView } from './rock';
+import { ObstaclesView } from './obstacles';
 import { Scenery } from './scenery';
 import { Splash } from './splash';
 import { Water } from './water';
@@ -16,7 +16,7 @@ export class RiverView {
   readonly #water: Water;
   readonly #fish: FishView;
   readonly #splash: Splash;
-  readonly #rock: RockView;
+  readonly #obstacles: ObstaclesView;
   readonly #host: HTMLElement;
   readonly #data: GameData;
 
@@ -38,14 +38,14 @@ export class RiverView {
     this.#scenery = new Scenery(river, data.lanes);
     this.#water = new Water(river);
     this.#fish = new FishView(data.fish);
-    this.#rock = new RockView(data);
+    this.#obstacles = new ObstaclesView(data);
     this.#splash = new Splash(data.splash);
     this.#scene.add(
       this.#scenery.object,
       this.#water.object,
       this.#fish.object,
       this.#splash.object,
-      this.#rock.object,
+      this.#obstacles.object,
     );
 
     this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa99, 2));
@@ -76,7 +76,7 @@ export class RiverView {
   render(state: GameState, dtS: number): void {
     this.#scenery.render(state.distanceM);
     this.#water.render(state.distanceM, state.elapsedS);
-    this.#rock.render(state);
+    this.#obstacles.render(state);
     const { lanes, swim, hearts } = this.#data;
     this.#fish.object.position.x = state.xM;
     // It turns into a lane change, most at the start of the slide.

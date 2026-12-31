@@ -1,0 +1,106 @@
+.ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #16324a;
+  font-family: ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  font-size: clamp(16px, 2.2vmin, 24px);
+}
+.ui [hidden] {
+  display: none !important;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(30em, 86vw);
+  height: fit-content;
+  padding: 1.6em 1.8em;
+  border-radius: 1.4em;
+  background: #ffffffee;
+  text-align: center;
+  pointer-events: auto;
+}
+.card h1 {
+  margin: 0 0 0.3em;
+  font-size: 2.4em;
+  color: #d9581a;
+}
+.card p {
+  margin: 0.6em 0;
+}
+.card .small {
+  font-size: 0.8em;
+  opacity: 0.75;
+}
+.card .problem {
+  color: #a5261b;
+  font-weight: bold;
+}
+.ui button {
+  display: block;
+  width: 100%;
+  margin: 0.6em 0;
+  padding: 0.7em;
+  border: 0;
+  border-radius: 0.8em;
+  background: #d7ecf5;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ui button.main {
+  background: #c94c12;
+  color: #fff;
+  font-size: 1.25em;
+}
+.message {
+  position: absolute;
+  top: 5vh;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 86vw;
+  padding: 0.5em 1em;
+  border-radius: 0.8em;
+  background: #ffffffee;
+  font-size: 1.7em;
+  text-align: center;
+}
+.message button {
+  pointer-events: auto;
+  font-size: 0.7em;
+}
+.spots {
+  position: absolute;
+  left: 2vmin;
+  bottom: 2vmin;
+  height: 16vmin;
+  border: 3px solid #ffffffcc;
+  border-radius: 0.6em;
+  background: #16324a55;
+}
+.spots .spot {
+  fill: #ffffff66;
+}
+.spots .spot.on {
+  fill: #ffe27a;
+}
+.spots .her {
+  fill: #ff8a3d;
+  stroke: #fff;
+}
+.readout {
+  position: absolute;
+  right: 2vmin;
+  bottom: 2vmin;
+  margin: 0;
+  padding: 0.6em 0.9em;
+  border-radius: 0.6em;
+  background: #0b1a26cc;
+  color: #e8f6ff;
+  font:
+    14px/1.5 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}

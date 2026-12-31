@@ -235,7 +235,9 @@ Flakes often hide real bugs a slow phone hits too, such as frame hitches or an u
 src/
   data/       single source of truth (schema.ts + validate.ts + one file per area)
   core/       rules and game state, seeded RNG; no rendering
-  input/      what she's asking for: the keyboard (and the camera)
+  tracking/   the camera and the pose model (MediaPipe), copied from RuneSweat
+  input/      what she's asking for: the camera player and the keyboard
+  ui/         the start card, the help line and the map of her spots
   view/       three.js: draws the state
   main.ts     loads the data, runs the frame loop
 functions/    Cloudflare Pages Functions (api/logs.ts takes the playtest logs)

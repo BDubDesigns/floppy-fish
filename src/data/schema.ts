@@ -100,6 +100,90 @@ export const swimSchema = z.object({
   slowDownMps2: positive,
 });
 
+export const lanesSchema = z.object({
+  /** Middle of one lane to the middle of the next, in the river. */
+  spacingM: positive,
+  /** How quickly the fish slides over: the share of the way left that it covers, per second. */
+  slidePerS: positive,
+  /** How far it turns into the slide. */
+  leanDeg: atLeastZero,
+  /** How much of the fish's slide the camera follows: 0 stays put, 1 stays right behind it. */
+  cameraFollow: z.number().min(0).max(1),
+  /** The dots on the water between the lanes. */
+  marks: z.object({ gapM: positive, radiusM: positive, colour }),
+  /** On the floor: from the middle spot to a side spot, in torsos. Where the pillows go. */
+  stepTorsos: positive,
+  /** How far toward the next spot she has to be to switch: over 0.5, or the lanes would flicker. */
+  switchAt: z.number().gt(0.5).lt(1),
+});
+
+export const trackingSchema = z.object({
+  /** The picture size asked for. A wide one leaves room for the side lanes. */
+  camera: z.object({ widthPx: count, heightPx: count }),
+  model: z.object({
+    /** Both under public/, put there by tools/tracking/fetch-model.mjs. */
+    file: z.string().min(1),
+    runtime: z.string().min(1),
+    /** At least this long between two looks at the picture. */
+    minIntervalMs: atLeastZero,
+    /** This many failed looks in a row and it moves from the graphics chip to the processor. */
+    maxFailures: count,
+  }),
+  /** One Euro filter: a lower cutoff is steadier, a higher beta is quicker on a fast move. */
+  smoothing: z.object({ minCutoffHz: positive, beta: atLeastZero, slopeCutoffHz: positive }),
+  /** How slowly her measured torso length changes: it's the ruler, so it mustn't jump about. */
+  torsoSettleS: positive,
+  seen: z.object({
+    /** The model's own 0 to 1 for each shoulder and hip. */
+    minVisibility: z.number().min(0).max(1),
+    /** Lost for less than this doesn't count. */
+    graceMs: atLeastZero,
+    /** No new picture for this long means the camera is stuck. */
+    frozenMs: positive,
+  }),
+  /** Finding her middle spot: where she stands still, with room for a lane on each side. */
+  start: z.object({
+    stillS: positive,
+    /** Moving less than this counts as still. */
+    stillTorsos: positive,
+    /** Room to leave between a side spot and the edge of the picture. */
+    edgeTorsos: positive,
+    /** Gone for this long and the next person gets a middle spot of their own. */
+    forgetAfterS: positive,
+  }),
+});
+
+const text = z.string().min(1);
+
+export const wordsSchema = z.object({
+  title: text,
+  intro: text,
+  privacy: text,
+  camera: text,
+  keyboard: text,
+  keyboardHelp: text,
+  again: text,
+  /** What to tell her for each state of the body tracking (BodyStatus in src/core/lanes.ts). */
+  status: z.object({
+    loading: text,
+    failed: text,
+    frozen: text,
+    looking: text,
+    back: text,
+    left: text,
+    right: text,
+    settling: text,
+    ready: z.string(),
+  }),
+  cameraProblem: z.object({
+    blocked: text,
+    missing: text,
+    busy: text,
+    insecure: text,
+    unknown: text,
+  }),
+});
+
 export const timingSchema = z.object({
   /** Longest frame step the rules accept (s): a hitch or a backgrounded tab can't jump the game. */
   maxStepS: positive,
@@ -110,6 +194,9 @@ export const gameDataShape = z.object({
   camera: cameraSchema,
   fish: fishSchema,
   swim: swimSchema,
+  lanes: lanesSchema,
+  tracking: trackingSchema,
+  words: wordsSchema,
   timing: timingSchema,
   /** The playtest log and the grown-ups' menu (src/data/logs.ts). */
   logs: logsSchema,

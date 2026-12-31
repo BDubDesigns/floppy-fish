@@ -19,6 +19,7 @@ export default tseslint.config(
       'playwright-report',
       'test-results',
       'tools',
+      'public',
       '.claude',
       '**/*.tmp.mjs',
       'e2e-timings',

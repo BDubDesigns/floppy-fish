@@ -52,7 +52,7 @@ export class Scenery {
   readonly #sliding = new THREE.Group();
   readonly #stretchM: number;
 
-  constructor(river: River) {
+  constructor(river: River, lanes: GameData['lanes']) {
     this.#stretchM = river.stretchM;
     const rng = new Rng(river.seed);
     this.object.add(this.#bank(river, -1), this.#bank(river, 1), this.#sliding);
@@ -115,7 +115,21 @@ export class Scenery {
       depthWrite: false,
     });
 
+    // Dots between the lanes, spaced to fit the stretch exactly so they never jump.
+    const dots = Math.max(1, Math.round(river.stretchM / lanes.marks.gapM));
+    const marks = [-0.5, 0.5].flatMap((between) =>
+      Array.from({ length: dots }, (_, i): Spot => ({
+        x: between * lanes.spacingM,
+        y: river.waves.heightM * 0.5,
+        z: (-i * river.stretchM) / dots,
+        scale: { x: lanes.marks.radiusM, y: lanes.marks.radiusM, z: lanes.marks.radiusM },
+        turn: 0,
+        colour: lanes.marks.colour,
+      })),
+    );
+
     this.#sliding.add(
+      repeat(new THREE.SphereGeometry(1, 10, 8), solid, marks, river),
       repeat(trunk, solid, trunks, river),
       repeat(leaf, solid, leaves, river),
       repeat(new THREE.IcosahedronGeometry(1, 0), solid, pebbles, river),

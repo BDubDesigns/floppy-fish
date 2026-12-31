@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "model": "node tools/tracking/fetch-model.mjs",
+    "predev": "npm run model",
     "dev": "vite",
+    "prebuild": "npm run model",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -17,6 +20,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.2",
     "three": "0.187.0",
     "zod": "4.6.7"
   },

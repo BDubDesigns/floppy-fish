@@ -31,7 +31,7 @@ export class RiverView {
     this.#camera.position.set(0, camera.upM, camera.backM);
     this.#camera.lookAt(0, 0, -camera.lookAheadM);
 
-    this.#scenery = new Scenery(river);
+    this.#scenery = new Scenery(river, data.lanes);
     this.#water = new Water(river);
     this.#fish = new FishView(data.fish);
     this.#scene.add(this.#scenery.object, this.#water.object, this.#fish.object);
@@ -64,7 +64,14 @@ export class RiverView {
   render(state: GameState, dtS: number): void {
     this.#scenery.render(state.distanceM);
     this.#water.render(state.distanceM, state.elapsedS);
-    this.#fish.render(state.speedMps / this.#data.swim.maxSpeedMps, dtS);
+    const { lanes, swim } = this.#data;
+    this.#fish.object.position.x = state.xM;
+    // It turns into a lane change, most at the start of the slide.
+    const slide = (state.lane * lanes.spacingM - state.xM) / lanes.spacingM;
+    this.#fish.object.rotation.y =
+      -Math.max(-1, Math.min(1, slide)) * lanes.leanDeg * (Math.PI / 180);
+    this.#camera.position.x = state.xM * lanes.cameraFollow;
+    this.#fish.render(state.speedMps / swim.maxSpeedMps, dtS);
     this.#renderer.render(this.#scene, this.#camera);
   }
 }
